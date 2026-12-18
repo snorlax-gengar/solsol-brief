@@ -1,0 +1,66 @@
+# RULES: 솔솔믿음 개발 가이드라인
+
+## 1. 기술 스택
+- **Framework:** React Native (Expo SDK 최신 버전, TypeScript 필수)
+- **Routing:** Expo Router (파일 기반 라우팅, 하단 탭: `홈`, `기록`)
+- **Storage:** `@react-native-async-storage/async-storage` (100% 로컬 퍼스트, 백엔드/로그인 없음)
+- **Graphics & Icons:** `react-native-svg` (나무·열매 벡터 렌더링), `lucide-react-native` 또는 `@expo/vector-icons`
+- **Animation:** `react-native-reanimated` 또는 React Native 기본 `Animated` API (열매 맺힘 바운스 효과)
+- **Styling:** React Native `StyleSheet` + `constants/theme.ts` 중앙 컬러/타이포그래피 관리 (별도 CSS 빌드 플러그인 없이 깔끔하게 구현)
+
+## 2. 폴더 구조
+```text
+app/
+  _layout.tsx          # 루트 레이아웃 및 상태 Provider
+  (tabs)/
+    _layout.tsx        # 하단 탭 네비게이션 (홈 / 기록)
+    index.tsx          # 홈 화면 (나무, D+N, 랜덤 성구)
+    history.tsx        # 기록 모아보기 화면
+  editor.tsx           # 일기 작성/수정/삭제 모달 또는 스택 화면
+  settings.tsx         # 설정 (리마인더 알림, 앱 잠금)
+  pin-setup.tsx        # PIN 등록/변경/해제
+components/
+  TreeCanvas.tsx       # SVG 나무 성장 단계 + 터치 가능한 열매 렌더링
+  VerseCard.tsx        # 랜덤 묵상 성구 카드
+  DiaryPreviewModal.tsx# 열매 터치 시 표시되는 일기 상세 팝업
+  WidgetPreview.tsx    # 홈 화면 위젯 미리보기 카드
+  LoadErrorCard.tsx    # 일기 불러오기 실패 안내
+  ReminderCard.tsx     # 설정: 알림 시간
+  AppLockCard.tsx      # 설정: 앱 잠금
+  LockOverlay.tsx      # 모달 위까지 덮는 잠금/가림막
+  LockScreen.tsx       # PIN·생체인증 잠금 화면
+  PinPad.tsx           # 숫자 키패드
+context/
+  DiaryContext.tsx     # 일기·스냅샷 상태
+  LockContext.tsx      # 잠금 상태
+hooks/                 # PIN 확인, 알림 탭 이동
+constants/
+  theme.ts             # 컬러, 폰트 크기, 여백 토큰
+  verses.ts            # 내장 묵상 성구 30개 이상 배열
+  widgetImages.ts      # 위젯용 나무 이미지 목록
+services/
+  storage.ts           # AsyncStorage CRUD + WidgetSnapshot 자동 동기화 로직
+  widget.ts            # 스냅샷 → 네이티브 위젯 전달
+  widgetData.ts        # 위젯 표시 값과 iOS 타임라인 계산
+  reminder.ts          # 매일 로컬 알림
+  appLock.ts           # PIN·생체인증
+widgets/
+  TreeWidget.ios.tsx   # iOS 위젯 레이아웃 (SwiftUI)
+  TreeWidget.android.tsx # Android 위젯 레이아웃 (Jetpack Compose)
+utils/
+  date.ts              # 한국 시간(KST) 기준 YYYY-MM-DD, D+N 계산 유틸
+  tree.ts              # 열매 개수 → treeStage 계산 및 열매 좌표 매핑
+```
+
+## 3. 구현 및 검증 원칙
+1. **실행 우선:** `// TODO`나 미구현 목업 없이, `npx expo start`로 즉시 실행하고 일기 작성 → 열매 생성 → 열매 클릭 → 수정/삭제까지 테스트 가능해야 한다.
+2. **위젯 데이터 분리 (핵심):** 일기가 추가·수정·삭제될 때마다 `services/storage.ts`에서 `WidgetSnapshot` 객체를 별도 키(`@solsol_widget_snapshot`)로 자동 갱신해, 추후 네이티브 위젯(Phase 2)이 이 키만 읽어갈 수 있게 설계한다.
+3. **예외 처리:**
+   - 같은 날짜에 일기를 중복 생성하지 않고, 오늘 일기가 이미 있으면 수정 모드로 진입한다.
+   - 성구나 본문이 비어있을 때 저장 버튼을 누르면 친절한 안내 메시지를 띄운다.
+4. **개발 편의 기능 (프로토타입 전용):**
+   - 테스트 시 나무가 1단계부터 5단계까지 자라는 모습을 바로 눈으로 확인할 수 있도록, 기록 화면 상단 또는 하단에 `[샘플 일기 5개 채우기 / 전체 초기화]` 테스트 도구를 작게 포함한다.
+
+## 4. 문서 및 진행 내역 관리
+- 프로젝트 작업 진행 현황, 완료된 기능, 검증 결과 및 향후 과제는 [PROGRESS.md](./PROGRESS.md)에 지속적으로 기록·관리한다.
+- 새로운 기능을 구현하거나 구조를 변경할 때는 [PRD.md](./prd.md), [RULES.md](./rules.md)와 함께 [PROGRESS.md](./PROGRESS.md)를 최신 상태로 유지한다.

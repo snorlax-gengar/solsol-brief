@@ -1,0 +1,47 @@
+import React from 'react';
+import { Tabs } from 'expo-router';
+import { BookMarked, Sprout } from 'lucide-react-native';
+import { Colors } from '@/constants/theme';
+
+export default function TabLayout() {
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: Colors.primary,
+        tabBarInactiveTintColor: Colors.textSecondary,
+        tabBarStyle: {
+          backgroundColor: Colors.surface,
+          borderTopColor: Colors.borderSubtle,
+          borderTopWidth: 1,
+          height: 64,
+          paddingBottom: 8,
+          paddingTop: 6,
+        },
+        tabBarLabelStyle: {
+          fontSize: 12,
+          fontWeight: '600',
+        },
+      }}
+    >
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: '홈',
+          tabBarIcon: ({ color, size }) => (
+            <Sprout size={size - 1} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="history"
+        options={{
+          title: '기록',
+          tabBarIcon: ({ color, size }) => (
+            <BookMarked size={size - 1} color={color} />
+          ),
+        }}
+      />
+    </Tabs>
+  );
+}

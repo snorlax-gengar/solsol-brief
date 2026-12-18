@@ -1,0 +1,101 @@
+# PROGRESS: 나의 신앙일기 - 솔솔믿음 진행 내역
+
+이 문서는 **솔솔믿음 (나의 신앙일기)** 프로젝트의 작업 진행 현황, 구현된 파일 목록, 검증 결과 및 향후 계획을 관리합니다.
+
+- 참고 문서: [PRD.md](./prd.md) | [RULES.md](./rules.md) | [README.md](./README.md)
+
+---
+
+## 현재 상태 요약
+- **현재 단계:** Phase 2 진행 중 (안정성 수정, 리마인더, 앱 잠금, 홈 화면 위젯 구현 완료 / 실기기 확인 전)
+- **최종 업데이트:** 2026-12-18
+- **기술 스택:** Expo SDK 58 (`~58.1.4`), React Native `0.88.2`, TypeScript, Expo Router, AsyncStorage, `react-native-svg`, `lucide-react-native`, `expo-notifications`, `expo-local-authentication`, `expo-secure-store`, `expo-widgets`
+
+---
+
+## Phase 1: MVP 프로토타입 완료 내역
+
+### 1. 프로젝트 초기화 및 환경 구성
+- [x] Expo TypeScript 프로젝트 초기화 (`app/` 루트 라우팅 구조 적용)
+- [x] 앱 메타데이터 및 테마 배경색(`#FAF7F2`) 설정 (`app.json`, `package.json`, `tsconfig.json`)
+- [x] 필수 패키지 설치 (`@react-native-async-storage/async-storage`, `react-native-svg`, `lucide-react-native`)
+- [x] ESLint(`eslint-config-expo`) 구성 완료
+
+### 2. 상수 · 유틸 · 로컬 저장소 레이어
+- [x] `constants/theme.ts` — Soft Warm Minimal 컬러 팔레트, 타이포그래피, 여백, 반경, 크로스 플랫폼 그림자 토큰
+- [x] `constants/verses.ts` — 내장 묵상 성구 36개 및 직전 성구 제외 랜덤 추출 유틸(`getRandomVerse`, `formatVerse`)
+- [x] `utils/date.ts` — KST(UTC+9) 기준 `YYYY-MM-DD`, 한국어 날짜 포맷, 시작일 기준 `D+N`, 연속 작성 일수(Streak) 계산
+- [x] `utils/tree.ts` — 누적 열매 수 기반 5단계 성장 로직(`0` / `1~3` / `4~9` / `10~19` / `20+`) 및 단계별 열매 SVG 좌표 매핑
+- [x] `services/storage.ts` — AsyncStorage 기반 일기 CRUD, 동일 날짜 중복 생성 방지, `@solsol_widget_snapshot` 자동 동기화, 프로토타입 테스트용 샘플 5개 생성(`seedSampleDiaries`) 및 전체 초기화(`clearAllDiaries`)
+
+### 3. UI 컴포넌트
+- [x] `components/TreeCanvas.tsx` — SVG 5단계 나무 일러스트, 클릭 가능한 열매(코랄/골드), 신규 열매 바운스 & 빛 번짐 애니메이션, 최대 24개 초과 시 총 열매 배지 표시, 위젯용 `compact` 모드 지원
+- [x] `components/VerseCard.tsx` — 랜덤 묵상 성구 표시, 새로고침, `[이 말씀으로 일기 쓰기]` 연결
+- [x] `components/DiaryPreviewModal.tsx` — 열매 터치 시 해당 날짜의 성구/본문 상세 보기 바텀시트 및 수정/삭제 액션
+- [x] `components/WidgetPreview.tsx` — Phase 2 대비 2×2 바탕화면 위젯 미리보기 접기/펼치기 카드
+
+### 4. 화면 및 상태 관리
+- [x] `context/DiaryContext.tsx` — 전역 일기·위젯 스냅샷 상태, 토스트 알림(`새 열매가 맺혔어요!`), 신규 열매 하이라이트 상태 관리
+- [x] `app/_layout.tsx` — 루트 레이아웃, `DiaryProvider`, 모달 스택(`editor`), 상단 토스트 오버레이
+- [x] `app/(tabs)/_layout.tsx` — `홈` / `기록` 하단 탭 네비게이션
+- [x] `app/(tabs)/index.tsx` — 상단 `D+N` 및 오늘 작성 상태 배지, 나무 캔버스, 랜덤 성구 카드, 위젯 미리보기, 하단 고정 메인 액션 버튼
+- [x] `app/editor.tsx` — 날짜 헤더, `[오늘의 랜덤 성구 담기]`, 빈 값 유효성 안내, 신규 작성/수정/삭제(`Alert.alert` 확인 포함)
+- [x] `app/(tabs)/history.tsx` — 총 누적 열매·연속 작성 일수·현재 나무 단계 요약, 최신순 일기 리스트, 하단 `[샘플 일기 5개 채우기 / 전체 초기화]` 테스트 도구
+
+---
+
+## Phase 2: 완료 내역 (2026-12-18)
+
+### 1. 안정성 수정
+- [x] 일기 읽기 실패나 데이터 손상을 "일기 없음"으로 처리하지 않음. 이전에는 이 상태에서 저장하면 기존 일기가 모두 덮어써질 수 있었음. 이제 저장을 막고 `[다시 불러오기]`를 안내
+- [x] 저장소 작업을 순서대로 실행해 동시 저장 시 유실 방지
+- [x] 앱 복귀와 한국 시간 자정에 D+N, 오늘 작성 배지, 스냅샷 갱신
+- [x] 작성 화면이 바로 열릴 때(알림, 링크) 기존 오늘 일기가 빈 화면으로 열리던 문제 수정
+- [x] 스냅샷 쓰기에 실패해도 일기 저장은 성공으로 처리
+
+### 2. 일기 리마인더
+- [x] 매일 1회 로컬 알림, 5분 단위 시간 설정(기본 오후 9시, 기기 현지 시간), 알림을 누르면 작성 화면으로 이동
+- [x] 권한이 꺼져 있으면 기기 설정으로 안내
+- 제한: 매일 반복 예약이라 그날 일기를 이미 썼어도 알림이 온다
+
+### 3. 앱 잠금
+- [x] 4자리 PIN(기기 보안 저장소에 보관)과 지문·얼굴 인증, 앱을 벗어나면 즉시 잠금
+- [x] 5회 실패마다 30초부터 최대 5분까지 입력 제한(앱을 다시 켜도 유지)
+- [x] PIN을 잊으면 휴대폰 잠금으로 본인 확인 후 해제. 휴대폰 잠금이 없는 기기에서는 복구할 수 없음
+- [x] iOS 앱 전환 화면 가림막. Android 최근 앱 화면은 별도 차단이 없음
+- 제한: 화면 잠금이며 일기 데이터 자체를 암호화하지는 않음
+
+### 4. 홈 화면 나무 위젯 (`expo-widgets`)
+- [x] iOS(소형)와 Android(2×2). `syncWidgetSnapshot`이 `@solsol_widget_snapshot` 저장 직후 위젯도 갱신
+- [x] 일기 본문과 성구는 위젯에 전달하지 않음
+- [x] iOS는 30일치 타임라인을 예약해 앱을 열지 않아도 자정에 D+N이 바뀜
+- [x] Android는 앱을 열지 않으면 갱신되지 않으므로 D+N과 ✓ 대신 단계(Lv.)와 열매 수만 표시
+- `assets/widget/*.png`는 `TreeCanvas` compact 모드를 열매 0~24개로 렌더링한 이미지다. 나무 그림이나 열매 좌표를 바꾸면 다시 만들고 `WIDGET_IMAGE_VERSION`을 올릴 것
+
+### 실행 시 주의
+- 위젯과 iOS Face ID는 Expo Go에서 동작하지 않음. `npx expo run:android|ios` 또는 EAS 개발 빌드 필요
+- 앱 식별자를 `com.solsolfaith.diary`로 임시 지정함(`app.json`). 스토어에 등록하면 바꿀 수 없으므로 등록 전에 확정할 것
+
+---
+
+## 검증 결과 (2026-12-18, Phase 2)
+- `npx tsc --noEmit`, `npx expo lint` — **통과** (에러 0건)
+- `npx expo export --platform all` — **통과** (iOS, Android, 웹 번들)
+- `npx expo prebuild` — **통과** (위젯 타깃, 권한, App Group 생성 확인)
+- 위젯 레이아웃을 `expo-widgets` 런타임에서 iOS/Android 각각 렌더링 — **통과**
+- 저장소·잠금·리마인더·위젯 타임라인 로직 테스트 13건 — **통과** (임시 스크립트, 네이티브 모듈은 모의 객체)
+- 웹 브라우저에서 PIN 등록·잠금·복구, 알림 시간 변경, 데이터 손상 흐름 확인 — **통과** (네이티브 모듈은 모의 객체)
+- **미확인:** 네이티브 컴파일과 실기기 동작(위젯 표시, 실제 알림 수신, 생체인증, 모달 위 잠금 화면)
+
+## 검증 결과 (2026-12-18, Phase 1)
+- `npx tsc --noEmit` — **통과** (에러 0건)
+- `npx expo lint` — **통과** (에러 0건, 경고 0건)
+- `npx expo export --platform web` — **통과** (3,047 모듈 정상 번들링 확인)
+
+---
+
+## 향후 계획
+- [ ] 개발 빌드로 실기기 확인 (위젯, 알림, 생체인증)
+- [ ] 클라우드 백업 및 복원
+- [ ] 출시 전: 앱 아이콘 교체(현재 Expo 기본 이미지), 기록 화면의 테스트 도구 제거
+- [ ] 하단 탭 이름이 잘려 보이는 문제 확인(`app/(tabs)/_layout.tsx`의 고정 높이 64)
