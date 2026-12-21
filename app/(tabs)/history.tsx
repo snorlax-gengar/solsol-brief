@@ -162,7 +162,8 @@ export default function HistoryScreen() {
     </View>
   );
 
-  const ListFooter = (
+  // 샘플 채우기·전체 초기화는 개발 중에만 보인다. 출시 빌드에서는 숨긴다.
+  const ListFooter = __DEV__ ? (
     <View style={styles.devToolsCard}>
       <Text style={styles.devToolsLabel}>
         프로토타입 테스트 도구 (나무 1~5단계 성장 체험)
@@ -191,7 +192,7 @@ export default function HistoryScreen() {
         </Pressable>
       </View>
     </View>
-  );
+  ) : undefined;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
