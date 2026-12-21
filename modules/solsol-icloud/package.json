@@ -1,0 +1,8 @@
+{
+  "name": "solsol-icloud",
+  "version": "1.0.0",
+  "private": true,
+  "description": "iCloud Drive 앱 전용 폴더에 일기 백업 파일을 읽고 쓰는 로컬 Expo 모듈",
+  "main": "index.ts",
+  "license": "MIT"
+}

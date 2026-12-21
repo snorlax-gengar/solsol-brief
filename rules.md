@@ -4,6 +4,7 @@
 - **Framework:** React Native (Expo SDK 최신 버전, TypeScript 필수)
 - **Routing:** Expo Router (파일 기반 라우팅, 하단 탭: `홈`, `기록`)
 - **Storage:** `@react-native-async-storage/async-storage` (100% 로컬 퍼스트, 백엔드/로그인 없음)
+- **Backup:** iOS는 사용자 본인의 iCloud Drive(앱 전용 폴더)에 자동 백업, Android는 Google 자동 백업. 개발자 서버는 두지 않는다. 보조로 파일 내보내기·가져오기
 - **Graphics & Icons:** `react-native-svg` (나무·열매 벡터 렌더링), `lucide-react-native` 또는 `@expo/vector-icons`
 - **Animation:** `react-native-reanimated` 또는 React Native 기본 `Animated` API (열매 맺힘 바운스 효과)
 - **Styling:** React Native `StyleSheet` + `constants/theme.ts` 중앙 컬러/타이포그래피 관리 (별도 CSS 빌드 플러그인 없이 깔끔하게 구현)
@@ -44,6 +45,13 @@ services/
   widgetData.ts        # 위젯 표시 값과 iOS 타임라인 계산
   reminder.ts          # 매일 로컬 알림
   appLock.ts           # PIN·생체인증
+  backupData.ts        # 백업 형식, 병합(날짜별 최근 수정 우선, 삭제 기록)
+  cloudSync.ts         # iCloud 자동 백업과 상태
+  backupFile.ts        # 파일 내보내기·가져오기
+modules/
+  solsol-icloud/       # iCloud Drive 파일 읽기·쓰기 로컬 Expo 모듈 (Swift)
+plugins/
+  withAndroidBackupRules.js # Android 자동 백업에 일기 DB 포함
 widgets/
   TreeWidget.ios.tsx   # iOS 위젯 레이아웃 (SwiftUI)
   TreeWidget.android.tsx # Android 위젯 레이아웃 (Jetpack Compose)

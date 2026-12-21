@@ -8,7 +8,18 @@
     "scheme": "solsolfaith",
     "userInterfaceStyle": "light",
     "ios": {
-      "bundleIdentifier": "com.solsolfaith.diary"
+      "bundleIdentifier": "com.solsolfaith.diary",
+      "entitlements": {
+        "com.apple.developer.icloud-container-identifiers": [
+          "iCloud.com.solsolfaith.diary"
+        ],
+        "com.apple.developer.icloud-services": [
+          "CloudDocuments"
+        ],
+        "com.apple.developer.ubiquity-container-identifiers": [
+          "iCloud.com.solsolfaith.diary"
+        ]
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -55,7 +66,8 @@
       [
         "expo-secure-store",
         {
-          "faceIDPermission": false
+          "faceIDPermission": false,
+          "configureAndroidBackup": false
         }
       ],
       [
@@ -85,7 +97,8 @@
           ]
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      "./plugins/withAndroidBackupRules"
     ],
     "experiments": {
       "typedRoutes": true

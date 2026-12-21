@@ -7,6 +7,14 @@ import React, {
   useState,
 } from 'react';
 import { AppState } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  CloudState,
+  CloudStatus,
+  isCloudSupported,
+  loadCloudStatus,
+  syncWithCloud,
+} from '@/services/cloudSync';
 import {
   clearAllDiaries,
   deleteDiary,
@@ -37,7 +45,21 @@ interface DiaryContextValue {
   seedSamples: (count?: number) => Promise<void>;
   resetAll: () => Promise<void>;
   showToast: (message: string) => void;
+  /** iCloud 백업 상태 */
+  cloudStatus: CloudStatus;
+  /** 지금 iCloud와 동기화한다 */
+  syncNow: () => Promise<void>;
 }
+
+const CLOUD_NOTICE_KEY = '@solsol_cloud_notice';
+const CLOUD_SYNC_DELAY_MS = 1500;
+
+// 백업이 안 되고 있을 때 한 번만 알리는 문구
+const CLOUD_NOTICES: Partial<Record<CloudState, string>> = {
+  noAccount: 'iCloud에 로그인되어 있지 않아 일기가 백업되지 않아요.',
+  unavailable: '솔솔믿음의 iCloud Drive가 꺼져 있어 일기가 백업되지 않아요.',
+  quota: 'iCloud 저장 공간이 가득 차서 일기가 백업되지 않아요.',
+};
 
 const DEFAULT_SNAPSHOT: WidgetSnapshot = {
   startDate: getKSTDateString(),
@@ -57,6 +79,11 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
   const [loadFailed, setLoadFailed] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [recentFruitId, setRecentFruitId] = useState<string | null>(null);
+  const [cloudStatus, setCloudStatus] = useState<CloudStatus>({
+    state: isCloudSupported ? 'uploading' : 'unsupported',
+    lastBackedUpAt: null,
+  });
+  const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fruitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -81,7 +108,7 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
     }, 3200);
   }, []);
 
-  const refresh = useCallback(async () => {
+  const loadLocal = useCallback(async () => {
     try {
       const loaded = await loadDiaryState();
       setEntries(loaded.entries);
@@ -95,11 +122,55 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const runCloudSync = useCallback(async () => {
+    if (!isCloudSupported) return;
+    const result = await syncWithCloud();
+    setCloudStatus(result.status);
+    if (result.localChanged) {
+      await loadLocal();
+    }
+
+    // 백업이 안 되는 상태가 처음 생기면 한 번만 알린다. 일기가 없으면 알리지 않는다.
+    const notice = CLOUD_NOTICES[result.status.state];
+    const noticedState = await AsyncStorage.getItem(CLOUD_NOTICE_KEY).catch(
+      () => null,
+    );
+    if (notice && result.entryCount > 0 && noticedState !== result.status.state) {
+      showToast(notice);
+      await AsyncStorage.setItem(CLOUD_NOTICE_KEY, result.status.state).catch(
+        () => undefined,
+      );
+    } else if (!notice && noticedState) {
+      await AsyncStorage.removeItem(CLOUD_NOTICE_KEY).catch(() => undefined);
+    }
+  }, [loadLocal, showToast]);
+
+  /** 일기를 바꾼 뒤 잠시 모아서 iCloud에 올린다. */
+  const scheduleCloudSync = useCallback(() => {
+    if (!isCloudSupported) return;
+    if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+    syncTimerRef.current = setTimeout(() => {
+      void runCloudSync();
+    }, CLOUD_SYNC_DELAY_MS);
+  }, [runCloudSync]);
+
+  const refresh = useCallback(async () => {
+    await loadLocal();
+    await runCloudSync();
+  }, [loadLocal, runCloudSync]);
+
+  const syncNow = useCallback(async () => {
+    if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+    await runCloudSync();
+  }, [runCloudSync]);
+
   useEffect(() => {
+    loadCloudStatus().then(setCloudStatus).catch(() => undefined);
     refresh();
     return () => {
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
       if (fruitTimerRef.current) clearTimeout(fruitTimerRef.current);
+      if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
     };
   }, [refresh]);
 
@@ -133,6 +204,7 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
       const result = await saveDiary(input);
       setEntries(result.entries);
       setSnapshot(result.snapshot);
+      scheduleCloudSync();
       if (result.isNew) {
         highlightFruit(result.entry.id);
         showToast('새 열매가 맺혔어요!');
@@ -141,7 +213,7 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
       }
       return { entry: result.entry, isNew: result.isNew };
     },
-    [highlightFruit, showToast],
+    [highlightFruit, scheduleCloudSync, showToast],
   );
 
   const removeEntry = useCallback(
@@ -150,6 +222,7 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
         const result = await deleteDiary(id);
         setEntries(result.entries);
         setSnapshot(result.snapshot);
+        scheduleCloudSync();
         showToast('일기가 삭제되었어요.');
         return true;
       } catch (error) {
@@ -158,7 +231,7 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
         return false;
       }
     },
-    [showToast],
+    [scheduleCloudSync, showToast],
   );
 
   const seedSamples = useCallback(
@@ -167,6 +240,7 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
         const result = await seedSampleDiaries(count);
         setEntries(result.entries);
         setSnapshot(result.snapshot);
+        scheduleCloudSync();
         if (result.entries[0]) {
           highlightFruit(result.entries[0].id);
         }
@@ -176,7 +250,7 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
         showToast('샘플 일기를 추가하지 못했어요.');
       }
     },
-    [highlightFruit, showToast],
+    [highlightFruit, scheduleCloudSync, showToast],
   );
 
   const resetAll = useCallback(async () => {
@@ -184,6 +258,7 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
       const result = await clearAllDiaries();
       setEntries(result.entries);
       setSnapshot(result.snapshot);
+      scheduleCloudSync();
       setLoadFailed(false);
       setRecentFruitId(null);
       showToast('모든 기록이 초기화되었어요.');
@@ -191,7 +266,7 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
       console.warn('[diary] Failed to reset diaries:', error);
       showToast('초기화하지 못했어요. 다시 시도해 주세요.');
     }
-  }, [showToast]);
+  }, [scheduleCloudSync, showToast]);
 
   return (
     <DiaryContext.Provider
@@ -208,6 +283,8 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
         seedSamples,
         resetAll,
         showToast,
+        cloudStatus,
+        syncNow,
       }}
     >
       {children}

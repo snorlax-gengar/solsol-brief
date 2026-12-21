@@ -1,9 +1,10 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft } from 'lucide-react-native';
 import { AppLockCard } from '@/components/AppLockCard';
+import { BackupCard } from '@/components/BackupCard';
 import { ReminderCard } from '@/components/ReminderCard';
 import { Colors, Spacing, Typography } from '@/constants/theme';
 import { isLockSupported } from '@/services/appLock';
@@ -36,6 +37,7 @@ export default function SettingsScreen() {
         <Text style={styles.title}>설정</Text>
         {isReminderSupported && <ReminderCard />}
         {isLockSupported && <AppLockCard />}
+        {Platform.OS !== 'web' && <BackupCard />}
         {!isReminderSupported && !isLockSupported && (
           <Text style={styles.unsupported}>
             알림과 앱 잠금은 휴대폰 앱에서 설정할 수 있어요.

@@ -7,6 +7,11 @@ import {
 } from '@/utils/date';
 import { getTreeStage, TreeStage } from '@/utils/tree';
 import { updateHomeWidget } from '@/services/widget';
+import {
+  BackupContent,
+  isSameContent,
+  mergeBackups,
+} from '@/services/backupData';
 
 export interface DiaryEntry {
   id: string;
@@ -30,6 +35,7 @@ export const STORAGE_KEYS = {
   DIARIES: '@solsol_diary_entries',
   START_DATE: '@solsol_start_date',
   WIDGET_SNAPSHOT: '@solsol_widget_snapshot',
+  DELETED_DATES: '@solsol_deleted_dates',
 } as const;
 
 /**
@@ -76,6 +82,63 @@ export async function getAllDiaries(): Promise<DiaryEntry[]> {
     throw new Error('Stored diaries are not an array');
   }
   return sortEntriesDesc(parsed as DiaryEntry[]);
+}
+
+async function getDeletedDates(): Promise<Record<string, string>> {
+  const raw = await AsyncStorage.getItem(STORAGE_KEYS.DELETED_DATES);
+  return raw ? (JSON.parse(raw) as Record<string, string>) : {};
+}
+
+async function markDeleted(dates: string[]): Promise<void> {
+  if (dates.length === 0) return;
+  const deleted = await getDeletedDates();
+  const now = new Date().toISOString();
+  for (const date of dates) deleted[date] = now;
+  await AsyncStorage.setItem(STORAGE_KEYS.DELETED_DATES, JSON.stringify(deleted));
+}
+
+async function readBackupContent(): Promise<BackupContent> {
+  const entries = await getAllDiaries();
+  return {
+    entries,
+    deletedDates: await getDeletedDates(),
+    startDate: entries.length > 0 ? await getOrInitStartDate(entries) : null,
+  };
+}
+
+/** 백업(iCloud, 내보내기)에 담을 현재 상태 */
+export function getBackupContent(): Promise<BackupContent> {
+  return enqueue(readBackupContent);
+}
+
+/**
+ * 다른 곳의 백업을 이 기기 기록과 합친다. 합친 결과를 돌려주고,
+ * 이 기기 기록이 바뀌었으면 저장한 뒤 위젯 스냅샷도 갱신한다.
+ */
+export function mergeBackupIntoLocal(remote: BackupContent): Promise<{
+  merged: BackupContent;
+  changed: boolean;
+  added: number;
+}> {
+  return enqueue(async () => {
+    const local = await readBackupContent();
+    const merged = mergeBackups(local, remote);
+    const changed = !isSameContent(local, merged);
+    if (changed) {
+      await persistDiaries(merged.entries);
+      await AsyncStorage.setItem(
+        STORAGE_KEYS.DELETED_DATES,
+        JSON.stringify(merged.deletedDates),
+      );
+      if (merged.startDate) {
+        await AsyncStorage.setItem(STORAGE_KEYS.START_DATE, merged.startDate);
+      }
+      await syncWidgetSnapshot(merged.entries);
+    }
+    const localDates = new Set(local.entries.map((e) => e.date));
+    const added = merged.entries.filter((e) => !localDates.has(e.date)).length;
+    return { merged, changed, added };
+  });
 }
 
 export async function getDiaryById(id: string): Promise<DiaryEntry | null> {
@@ -224,8 +287,10 @@ export function deleteDiary(id: string): Promise<{
 }> {
   return enqueue(async () => {
     const existingList = await getAllDiaries();
+    const removed = existingList.filter((item) => item.id === id);
     const filtered = existingList.filter((item) => item.id !== id);
     const entries = await persistDiaries(filtered);
+    await markDeleted(removed.map((item) => item.date));
 
     // 모든 일기가 삭제되면 시작일을 오늘로 재설정할지 유지할지 결정:
     // 가장 이른 일기가 바뀌면 자연스럽게 유지/갱신
@@ -306,6 +371,8 @@ export function clearAllDiaries(): Promise<{
 }> {
   return enqueue(async () => {
     const today = getKSTDateString();
+    // 백업과 합칠 때 되살아나지 않도록 지운 날짜를 남긴다.
+    await markDeleted((await getAllDiaries()).map((item) => item.date));
     await AsyncStorage.multiRemove([
       STORAGE_KEYS.DIARIES,
       STORAGE_KEYS.START_DATE,
