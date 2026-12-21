@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
@@ -12,12 +11,15 @@ import {
   View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import {
   BookOpen,
   Calendar,
   Check,
-  ChevronLeft,
+  ChevronDown,
   Sparkles,
   Trash2,
 } from 'lucide-react-native';
@@ -25,6 +27,7 @@ import { Colors, Radius, Shadows, Spacing, Typography } from '@/constants/theme'
 import { formatVerse, getRandomVerse } from '@/constants/verses';
 import { LoadErrorCard } from '@/components/LoadErrorCard';
 import { useDiary } from '@/context/DiaryContext';
+import { useKeyboardHeight } from '@/hooks/useKeyboardHeight';
 import { DiaryEntry } from '@/services/storage';
 import { formatKoreanDate, getKSTDateString } from '@/utils/date';
 
@@ -76,7 +79,7 @@ export default function EditorScreen() {
             style={styles.backButton}
             accessibilityLabel="뒤로 가기"
           >
-            <ChevronLeft size={22} color={Colors.textPrimary} />
+            <ChevronDown size={20} color={Colors.textPrimary} />
             <Text style={styles.backText}>닫기</Text>
           </Pressable>
         </View>
@@ -114,6 +117,10 @@ function EditorForm({
   onClose,
 }: EditorFormProps) {
   const { saveEntry, removeEntry } = useDiary();
+  const insets = useSafeAreaInsets();
+  const keyboardHeight = useKeyboardHeight();
+  // 아래 안전 영역은 이미 비워져 있으므로 키보드가 그보다 높은 만큼만 올린다.
+  const keyboardOffset = Math.max(0, keyboardHeight - insets.bottom);
 
   const effectiveDate = existingEntry?.date ?? targetDate;
   const isEditMode = existingEntry !== null;
@@ -211,10 +218,7 @@ function EditorForm({
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <View style={[styles.flex, { paddingBottom: keyboardOffset }]}>
         {/* 상단 네비게이션 바 */}
         <View style={styles.header}>
           <Pressable
@@ -223,7 +227,7 @@ function EditorForm({
             style={styles.backButton}
             accessibilityLabel="뒤로 가기"
           >
-            <ChevronLeft size={22} color={Colors.textPrimary} />
+            <ChevronDown size={20} color={Colors.textPrimary} />
             <Text style={styles.backText}>닫기</Text>
           </Pressable>
 
@@ -375,7 +379,7 @@ function EditorForm({
             </Text>
           </Pressable>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </SafeAreaView>
   );
 }
@@ -398,7 +402,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm + 4,
+    paddingTop: Spacing.lg,
+    paddingBottom: Spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: Colors.borderSubtle,
     backgroundColor: Colors.background,
@@ -406,24 +411,38 @@ const styles = StyleSheet.create({
   backButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 2,
-    minWidth: 64,
+    gap: 4,
+    minHeight: 40,
+    paddingLeft: 10,
+    paddingRight: 14,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.surfaceSubtle,
   },
   backText: {
     fontSize: 15,
     fontWeight: '500',
     color: Colors.textPrimary,
   },
+  // 양쪽 버튼 너비가 달라도 제목이 가운데에 오도록 겹쳐 놓는다.
   headerTitle: {
     ...Typography.subtitle,
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: Spacing.md + 8,
+    textAlign: 'center',
+    pointerEvents: 'none',
   },
   headerDeleteBtn: {
-    minWidth: 64,
-    alignItems: 'flex-end',
-    paddingRight: 4,
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Radius.full,
+    backgroundColor: Colors.dangerSoft,
   },
   headerSpacer: {
-    minWidth: 64,
+    width: 40,
   },
   scrollContent: {
     padding: Spacing.lg,

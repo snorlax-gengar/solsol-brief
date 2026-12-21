@@ -74,9 +74,17 @@
 
 ### 실행 시 주의
 - 위젯과 iOS Face ID는 Expo Go에서 동작하지 않음. `npx expo run:android|ios` 또는 EAS 개발 빌드 필요
+- iOS 개발 빌드: `eas.json`(development 프로필)과 `expo-dev-client` 추가(2026-12-21). `npx eas-cli@latest build --profile development --platform ios`로 빌드 후 `npx expo start`로 연결
 - 앱 식별자를 `com.solsolfaith.diary`로 임시 지정함(`app.json`). 스토어에 등록하면 바꿀 수 없으므로 등록 전에 확정할 것
 
 ---
+
+## 아이폰 Expo Go 테스트 (2026-12-21)
+- 통과: 일기 작성·수정·삭제, 재실행 후 보존, 나무 5단계 성장, 앱 잠금 전체(작성 화면·일기 팝업 위 잠금, 앱 전환 화면 가림, 5회 실패 제한, 휴대폰 잠금으로 복구, 해제 시 PIN 확인), 리마인더 수신, 잠금 상태에서 알림 탭, 하단 탭·상단 안전 영역
+- 수정: 작성 화면에서 키보드가 저장 버튼을 가림 → iOS 시트 모달에서 `KeyboardAvoidingView`가 높이를 잘못 계산해 생긴 문제. `hooks/useKeyboardHeight.ts`로 키보드 높이를 직접 반영 (재확인 필요)
+- Expo Go 한계로 판단: 알림 권한 창이 안 뜸(Expo Go가 이미 권한 보유), 알림을 누르면 Expo Go만 열림(프로젝트 실행 후에는 작성 화면으로 이동) → 개발 빌드에서 다시 확인
+- 미확인: 큰 글자 크기, Face ID, 홈 화면 위젯
+- 개발 빌드는 Apple Developer 멤버십 상태 문제로 보류(Apple 지원에 문의함)
 
 ## 검증 결과 (2026-12-18, Phase 2)
 - `npx tsc --noEmit`, `npx expo lint` — **통과** (에러 0건)
