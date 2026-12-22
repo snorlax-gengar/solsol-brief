@@ -15,6 +15,7 @@ import {
   loadCloudStatus,
   syncWithCloud,
 } from '@/services/cloudSync';
+import { refreshReminderSchedule } from '@/services/reminder';
 import {
   clearAllDiaries,
   deleteDiary,
@@ -49,6 +50,13 @@ interface DiaryContextValue {
   cloudStatus: CloudStatus;
   /** 지금 iCloud와 동기화한다 */
   syncNow: () => Promise<void>;
+}
+
+/** 일기를 쓴 날은 알림이 오지 않도록 예약을 다시 맞춘다. */
+function updateReminders() {
+  refreshReminderSchedule().catch((error) =>
+    console.warn('[reminder] Failed to update schedule:', error),
+  );
 }
 
 const CLOUD_NOTICE_KEY = '@solsol_cloud_notice';
@@ -114,6 +122,7 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
       setEntries(loaded.entries);
       setSnapshot(loaded.snapshot);
       setLoadFailed(false);
+      updateReminders();
     } catch (error) {
       console.warn('[diary] Failed to load diaries:', error);
       setLoadFailed(true);
@@ -205,6 +214,7 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
       setEntries(result.entries);
       setSnapshot(result.snapshot);
       scheduleCloudSync();
+      updateReminders();
       if (result.isNew) {
         highlightFruit(result.entry.id);
         showToast('새 열매가 맺혔어요!');
@@ -223,6 +233,7 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
         setEntries(result.entries);
         setSnapshot(result.snapshot);
         scheduleCloudSync();
+        updateReminders();
         showToast('일기가 삭제되었어요.');
         return true;
       } catch (error) {
@@ -241,6 +252,7 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
         setEntries(result.entries);
         setSnapshot(result.snapshot);
         scheduleCloudSync();
+        updateReminders();
         if (result.entries[0]) {
           highlightFruit(result.entries[0].id);
         }
@@ -259,6 +271,7 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
       setEntries(result.entries);
       setSnapshot(result.snapshot);
       scheduleCloudSync();
+      updateReminders();
       setLoadFailed(false);
       setRecentFruitId(null);
       showToast('모든 기록이 초기화되었어요.');

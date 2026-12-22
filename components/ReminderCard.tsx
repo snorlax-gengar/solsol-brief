@@ -109,7 +109,7 @@ export function ReminderCard() {
     }
     const next = { ...settings, enabled };
     if ((await apply(next)) && enabled) {
-      showToast(`매일 ${formatTime(next)}에 알려드릴게요.`);
+      showToast(`일기를 쓰지 않은 날 ${formatTime(next)}에 알려드릴게요.`);
     }
   };
 
@@ -133,7 +133,7 @@ export function ReminderCard() {
         <View style={styles.rowText}>
           <Text style={styles.rowTitle}>매일 일기 알림</Text>
           <Text style={styles.rowDescription}>
-            정한 시간에 하루 한 번 알려드려요
+            그날 일기를 아직 쓰지 않았을 때만 알려드려요
           </Text>
         </View>
         <Switch
