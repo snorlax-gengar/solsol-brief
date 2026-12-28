@@ -77,12 +77,12 @@
 ### 실행 시 주의
 - 위젯과 iOS Face ID는 Expo Go에서 동작하지 않음. `npx expo run:android|ios` 또는 EAS 개발 빌드 필요
 - iOS 개발 빌드: `eas.json`(development 프로필)과 `expo-dev-client` 추가(2026-12-21). `npx eas-cli@latest build --profile development --platform ios`로 빌드 후 `npx expo start`로 연결
-- 앱 식별자를 `com.solsolfaith.diary`로 임시 지정함(`app.json`). 스토어에 등록하면 바꿀 수 없으므로 등록 전에 확정할 것
+- 앱 식별자 확정 (2026-12-28): iOS `com.gengarileo.Solsol`, Android `com.gengarileo.solsol`, 위젯 `com.gengarileo.Solsol.ExpoWidgetsTarget`, App Group `group.com.gengarileo.Solsol`, iCloud `iCloud.com.gengarileo.Solsol` (이전 앱 매듭의 `com.gengarileo.Maedeup`과 같은 규칙). 딥링크 스킴 `solsolfaith`은 그대로
 
 ---
 
 ## 일기 백업 (2026-12-21)
-- **iOS iCloud 자동 백업:** `modules/solsol-icloud`(Swift 로컬 모듈)가 앱 전용 iCloud 컨테이너의 `Documents/solsol-diary-backup.json`을 읽고 쓴다. 파일 앱에는 보이지 않는다. `app.json`에 iCloud 권한(컨테이너 `iCloud.com.solsolfaith.diary`, CloudDocuments) 추가
+- **iOS iCloud 자동 백업:** `modules/solsol-icloud`(Swift 로컬 모듈)가 앱 전용 iCloud 컨테이너의 `Documents/solsol-diary-backup.json`을 읽고 쓴다. 파일 앱에는 보이지 않는다. `app.json`에 iCloud 권한(컨테이너 `iCloud.com.gengarileo.Solsol`, CloudDocuments) 추가
 - **동기화 시점:** 앱 실행, 앱 복귀, 일기 저장·삭제 1.5초 뒤, 설정의 [지금 백업하기]
 - **병합 규칙 (`services/backupData.ts`):** 날짜마다 나중에 수정한 일기를 남기고, 지운 날짜는 `@solsol_deleted_dates`에 기록해 다른 기기·백업에서 되살아나지 않게 한다
 - **덮어쓰기 방지:** iCloud에 백업이 있는지 확실히 확인하지 못했거나(시간 초과) 백업 파일이 손상됐으면 쓰지 않는다. 재설치 직후 빈 기록으로 백업을 지우는 일을 막기 위해서다. 일기도 백업도 없으면 빈 백업을 만들지 않는다

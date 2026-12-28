@@ -8,16 +8,16 @@
     "scheme": "solsolfaith",
     "userInterfaceStyle": "light",
     "ios": {
-      "bundleIdentifier": "com.solsolfaith.diary",
+      "bundleIdentifier": "com.gengarileo.Solsol",
       "entitlements": {
         "com.apple.developer.icloud-container-identifiers": [
-          "iCloud.com.solsolfaith.diary"
+          "iCloud.com.gengarileo.Solsol"
         ],
         "com.apple.developer.icloud-services": [
           "CloudDocuments"
         ],
         "com.apple.developer.ubiquity-container-identifiers": [
-          "iCloud.com.solsolfaith.diary"
+          "iCloud.com.gengarileo.Solsol"
         ]
       }
     },
@@ -29,7 +29,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.solsolfaith.diary",
+      "package": "com.gengarileo.solsol",
       "permissions": [
         "android.permission.USE_BIOMETRIC",
         "android.permission.USE_FINGERPRINT"
@@ -116,10 +116,10 @@
               "appExtensions": [
                 {
                   "targetName": "ExpoWidgetsTarget",
-                  "bundleIdentifier": "com.solsolfaith.diary.ExpoWidgetsTarget",
+                  "bundleIdentifier": "com.gengarileo.Solsol.ExpoWidgetsTarget",
                   "entitlements": {
                     "com.apple.security.application-groups": [
-                      "group.com.solsolfaith.diary"
+                      "group.com.gengarileo.Solsol"
                     ]
                   }
                 }
