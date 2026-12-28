@@ -90,6 +90,7 @@
 - **Android:** `expo-secure-store` 기본 백업 규칙은 설정 파일만 포함해 일기 DB가 빠졌다. `plugins/withAndroidBackupRules.js`로 일기 DB와 설정을 포함하고 PIN만 제외하도록 바꿈
 - **파일 내보내기·가져오기:** 설정에서 JSON 파일로 공유 시트를 열거나, 파일을 골라 같은 규칙으로 합친다 (`expo-sharing`, `expo-document-picker` 추가)
 - **검증:** tsc·lint 통과, iOS·웹 번들 통과, `prebuild`로 iCloud 권한과 Android 백업 규칙 생성 확인, 로컬 모듈 자동 연결 확인. 병합·동기화 시나리오 테스트 17건 통과(재설치 복원, iCloud 확인 실패·손상 파일 시 덮어쓰지 않음, 두 기기 삭제·추가 반영, 상태 표시 등, iCloud는 모의 객체)
+- **첫 EAS 빌드 수정 (2026-12-28):** 업로드 오류 값이 `NSError`(숫자 코드)로 넘어와 `CocoaError`처럼 비교한 부분이 컴파일 오류 → 오류 영역과 숫자 코드로 비교하도록 수정. EAS가 추가한 `ITSAppUsesNonExemptEncryption: false`는 유지
 - **미확인:** Swift 모듈 컴파일과 실제 iCloud 동작은 개발 빌드에서 확인 필요. 앱 식별자를 바꾸면 iCloud 컨테이너 이름도 함께 바꿀 것
 
 ## 아이폰 Expo Go 테스트 (2026-12-21)

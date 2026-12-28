@@ -78,7 +78,10 @@ public class SolsolICloudModule: Module {
       ])
       var result: [String: Any] = ["uploaded": values?.ubiquitousItemIsUploaded ?? false]
       if let error = values?.ubiquitousItemUploadingError {
-        result["error"] = error.code == .ubiquitousFileNotUploadedDueToQuota ? "quota" : "other"
+        // iOS는 이 값을 NSError로 주므로 오류 영역과 숫자 코드로 비교한다.
+        let isQuota = error.domain == NSCocoaErrorDomain
+          && error.code == CocoaError.Code.ubiquitousFileNotUploadedDueToQuota.rawValue
+        result["error"] = isQuota ? "quota" : "other"
       }
       return result
     }

@@ -19,6 +19,9 @@
         "com.apple.developer.ubiquity-container-identifiers": [
           "iCloud.com.gengarileo.Solsol"
         ]
+      },
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
