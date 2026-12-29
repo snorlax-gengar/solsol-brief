@@ -90,7 +90,7 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [recentFruitId, setRecentFruitId] = useState<string | null>(null);
   const [cloudStatus, setCloudStatus] = useState<CloudStatus>({
-    state: isCloudSupported ? 'uploading' : 'unsupported',
+    state: isCloudSupported ? 'checking' : 'unsupported',
     lastBackedUpAt: null,
   });
   const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);

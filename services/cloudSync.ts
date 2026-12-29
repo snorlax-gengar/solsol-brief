@@ -59,7 +59,8 @@ export async function loadCloudStatus(): Promise<CloudStatus> {
   } catch (error) {
     console.warn('[cloud] Failed to read status:', error);
   }
-  return { state: 'uploading', lastBackedUpAt: null };
+  // 저장된 상태가 없으면 새로 설치한 것이다. 예전 백업을 확인하기 전이므로 '확인 중'으로 둔다.
+  return { state: 'checking', lastBackedUpAt: null };
 }
 
 async function saveStatus(

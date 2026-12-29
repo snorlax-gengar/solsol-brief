@@ -21,6 +21,7 @@ import { TreeCanvas } from '@/components/TreeCanvas';
 import { VerseCard } from '@/components/VerseCard';
 import { DiaryPreviewModal } from '@/components/DiaryPreviewModal';
 import { LoadErrorCard } from '@/components/LoadErrorCard';
+import { RestoreBanner } from '@/components/RestoreBanner';
 import { WidgetPreview } from '@/components/WidgetPreview';
 
 export default function HomeScreen() {
@@ -33,7 +34,14 @@ export default function HomeScreen() {
     recentFruitId,
     refresh,
     removeEntry,
+    cloudStatus,
   } = useDiary();
+
+  const isLookingForBackup =
+    !isLoading &&
+    !loadFailed &&
+    entries.length === 0 &&
+    cloudStatus.state === 'checking';
 
   const [currentVerse, setCurrentVerse] = useState<BibleVerse>(() =>
     getRandomVerse(),
@@ -170,6 +178,8 @@ export default function HomeScreen() {
             </Pressable>
           </View>
         </View>
+
+        {isLookingForBackup && <RestoreBanner />}
 
         {/* 중앙 나무 & 열매 캔버스 */}
         <View style={styles.treeCard}>
