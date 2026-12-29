@@ -50,7 +50,11 @@ public class SolsolICloudModule: Module {
           do {
             try SolsolICloudModule.downloadIfNeeded(url)
             let contents = try SolsolICloudModule.coordinatedRead(url)
-            promise.resolve(["found": true, "contents": contents])
+            promise.resolve([
+              "found": true,
+              "contents": contents,
+              "conflicts": SolsolICloudModule.readConflictVersions(url),
+            ])
           } catch {
             promise.reject(error)
           }
@@ -64,6 +68,18 @@ public class SolsolICloudModule: Module {
       }
       try FileManager.default.createDirectory(at: docs, withIntermediateDirectories: true)
       try SolsolICloudModule.coordinatedWrite(contents, to: docs.appendingPathComponent(name))
+    }
+
+    // 합친 내용을 쓴 뒤, 남아 있던 충돌 버전을 정리한다.
+    AsyncFunction("resolveConflicts") { (name: String) in
+      guard let docs = SolsolICloudModule.documentsURL() else {
+        return
+      }
+      let url = docs.appendingPathComponent(name)
+      for version in NSFileVersion.unresolvedConflictVersionsOfItem(at: url) ?? [] {
+        version.isResolved = true
+      }
+      try? NSFileVersion.removeOtherVersionsOfItem(at: url)
     }
 
     // 업로드가 끝났는지, 저장 공간 부족으로 막혔는지 알려준다.
@@ -105,6 +121,7 @@ public class SolsolICloudModule: Module {
       query.predicate = NSPredicate(format: "%K == %@", NSMetadataItemFSNameKey, name)
 
       var observer: NSObjectProtocol?
+      var updateObserver: NSObjectProtocol?
       var isFinished = false
       let finish: (Bool?) -> Void = { result in
         guard !isFinished else { return }
@@ -112,6 +129,9 @@ public class SolsolICloudModule: Module {
         query.stop()
         if let observer {
           NotificationCenter.default.removeObserver(observer)
+        }
+        if let updateObserver {
+          NotificationCenter.default.removeObserver(updateObserver)
         }
         runningQueries.removeAll { $0 === query }
         completion(result)
@@ -122,7 +142,23 @@ public class SolsolICloudModule: Module {
         object: query,
         queue: .main
       ) { _ in
-        finish(query.resultCount > 0)
+        if query.resultCount > 0 {
+          finish(true)
+          return
+        }
+        // 재설치 직후에는 iCloud 목록이 늦게 도착할 수 있어 잠시 더 기다린다.
+        updateObserver = NotificationCenter.default.addObserver(
+          forName: .NSMetadataQueryDidUpdate,
+          object: query,
+          queue: .main
+        ) { _ in
+          if query.resultCount > 0 {
+            finish(true)
+          }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) {
+          finish(query.resultCount > 0)
+        }
       }
 
       runningQueries.append(query)
@@ -130,7 +166,7 @@ public class SolsolICloudModule: Module {
         finish(nil)
         return
       }
-      DispatchQueue.main.asyncAfter(deadline: .now() + 20) {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 26) {
         finish(nil)
       }
     }
@@ -157,6 +193,14 @@ public class SolsolICloudModule: Module {
       Thread.sleep(forTimeInterval: 0.25)
     }
     throw ICloudTimeoutException()
+  }
+
+  /// 두 기기에서 동시에 바뀌어 iCloud가 따로 보관한 버전들의 내용
+  static func readConflictVersions(_ url: URL) -> [String] {
+    let versions = NSFileVersion.unresolvedConflictVersionsOfItem(at: url) ?? []
+    return versions.compactMap { version in
+      try? String(contentsOf: version.url, encoding: .utf8)
+    }
   }
 
   static func coordinatedRead(_ url: URL) throws -> String {

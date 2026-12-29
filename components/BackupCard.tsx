@@ -48,6 +48,12 @@ function describe(status: CloudStatus): StatusView {
     ? `마지막 백업: ${formatBackupTime(status.lastBackedUpAt)}`
     : '';
   switch (status.state) {
+    case 'checking':
+      return {
+        tone: 'busy',
+        title: 'iCloud에서 예전 백업을 찾는 중이에요',
+        detail: '앱을 다시 설치했다면 1분 안에 일기가 돌아와요.',
+      };
     case 'ok':
       return { tone: 'good', title: 'iCloud에 안전하게 보관 중이에요', detail: last };
     case 'uploading':
@@ -218,6 +224,11 @@ export function BackupCard() {
       </View>
 
       {canSync && (
+        <Text style={styles.syncHint}>
+          이 기기의 일기를 iCloud에 올리고, iCloud에만 있는 일기는 가져와요.
+        </Text>
+      )}
+      {canSync && (
         <Pressable
           onPress={() => void handleSync()}
           disabled={busy !== null}
@@ -227,7 +238,7 @@ export function BackupCard() {
           {busy === 'sync' ? (
             <ActivityIndicator color={Colors.primaryDark} />
           ) : (
-            <Text style={styles.primaryButtonText}>지금 백업하기</Text>
+            <Text style={styles.primaryButtonText}>지금 동기화하기</Text>
           )}
         </Pressable>
       )}
@@ -311,6 +322,10 @@ const styles = StyleSheet.create({
     color: Colors.primaryDark,
     fontWeight: '600',
     marginTop: 2,
+  },
+  syncHint: {
+    ...Typography.caption,
+    marginBottom: -Spacing.xs,
   },
   primaryButton: {
     minHeight: 44,

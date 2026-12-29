@@ -5,12 +5,14 @@ import { SolsolICloud } from '@/modules/solsol-icloud';
 import {
   BackupContent,
   isSameContent,
+  mergeBackups,
   parseBackup,
   toBackupData,
 } from '@/services/backupData';
 import { getBackupContent, mergeBackupIntoLocal } from '@/services/storage';
 
 /**
+ * - checking: 재설치 직후 iCloud에 예전 백업이 있는지 아직 확인 중 (이때는 쓰지 않음)
  * - ok: iCloud에 올라감
  * - uploading: 기기에는 저장했고 iCloud로 올리는 중
  * - noAccount / unavailable / quota: 백업되지 않는 상태 (사용자에게 안내)
@@ -18,6 +20,7 @@ import { getBackupContent, mergeBackupIntoLocal } from '@/services/storage';
  * - unsupported: Android, Expo Go, 웹
  */
 export type CloudState =
+  | 'checking'
   | 'ok'
   | 'uploading'
   | 'noAccount'
@@ -34,6 +37,16 @@ export interface CloudStatus {
 
 export const BACKUP_FILE_NAME = 'solsol-diary-backup.json';
 const STATUS_KEY = '@solsol_cloud_status';
+/** 이 설치에서 iCloud 백업이 있는지(또는 없는지) 확실히 확인했는지 */
+const CONFIRMED_KEY = '@solsol_cloud_confirmed';
+
+/**
+ * 재설치 직후에는 iCloud 파일 목록이 늦게 도착해 '없음'으로 보일 수 있다.
+ * 이 시간 동안 여러 번 확인해도 없을 때만 정말 없다고 보고 새 백업을 만든다.
+ */
+export const NOT_FOUND_CONFIRM_MS = 60_000;
+const NOT_FOUND_RETRY_MS = 15_000;
+let firstNotFoundAt: number | null = null;
 
 export const isCloudSupported =
   Platform.OS === 'ios' && !isRunningInExpoGo() && SolsolICloud !== null;
@@ -70,6 +83,10 @@ export interface SyncResult {
   localChanged: boolean;
   /** 이 기기에 있는 일기 수 (백업 안내를 띄울지 정할 때 쓴다) */
   entryCount: number;
+  /** iCloud에서 새로 가져온 일기 수 */
+  restored?: number;
+  /** 이만큼 뒤에 다시 동기화해야 한다 */
+  retryInMs?: number;
 }
 
 async function countEntries(): Promise<number> {
@@ -98,19 +115,46 @@ async function runSync(): Promise<SyncResult> {
     }
 
     // iCloud에 있는지 확실히 알기 전에는 절대 쓰지 않는다.
-    // 재설치 직후 빈 기록으로 백업을 덮어쓰는 일을 막기 위해서다.
+    // 재설치 직후 빈 기록이나 새 일기 몇 개로 백업을 덮어쓰는 일을 막기 위해서다.
     const read = await iCloud.readFile(BACKUP_FILE_NAME);
     let remote: BackupContent | null = null;
+    let hasConflicts = false;
     if (read.found) {
       remote = parseBackup(read.contents).data;
+      // 두 기기에서 동시에 바뀐 버전이 있으면 모두 합친다.
+      for (const conflict of read.conflicts ?? []) {
+        try {
+          remote = mergeBackups(remote, parseBackup(conflict).data);
+          hasConflicts = true;
+        } catch (error) {
+          console.warn('[cloud] Skipped unreadable conflict version:', error);
+        }
+      }
+      firstNotFoundAt = null;
+      await AsyncStorage.setItem(CONFIRMED_KEY, '1');
+    } else if ((await AsyncStorage.getItem(CONFIRMED_KEY)) !== '1') {
+      const now = Date.now();
+      firstNotFoundAt ??= now;
+      if (now - firstNotFoundAt < NOT_FOUND_CONFIRM_MS) {
+        return {
+          status: await saveStatus('checking', previous),
+          localChanged: false,
+          entryCount: await countEntries(),
+          retryInMs: NOT_FOUND_RETRY_MS,
+        };
+      }
+      // 1분 넘게 여러 번 확인해도 없으면 정말 처음 쓰는 것으로 본다.
+      await AsyncStorage.setItem(CONFIRMED_KEY, '1');
     }
 
     let merged: BackupContent;
     let localChanged = false;
+    let restored = 0;
     if (remote) {
       const result = await mergeBackupIntoLocal(remote);
       merged = result.merged;
       localChanged = result.changed;
+      restored = result.added;
     } else {
       merged = await getBackupContent();
     }
@@ -122,11 +166,14 @@ async function runSync(): Promise<SyncResult> {
       return { status: await saveStatus('ok', previous), localChanged, entryCount: 0 };
     }
 
-    if (!remote || !isSameContent(remote, merged)) {
+    if (!remote || hasConflicts || !isSameContent(remote, merged)) {
       await iCloud.writeFile(
         BACKUP_FILE_NAME,
         JSON.stringify(toBackupData(merged)),
       );
+      if (hasConflicts) {
+        await iCloud.resolveConflicts(BACKUP_FILE_NAME);
+      }
     }
 
     const upload = await iCloud.getUploadStatus(BACKUP_FILE_NAME);
@@ -142,6 +189,7 @@ async function runSync(): Promise<SyncResult> {
       status: await saveStatus(state, previous),
       localChanged,
       entryCount: merged.entries.length,
+      restored,
     };
   } catch (error) {
     console.warn('[cloud] Sync failed:', error);
@@ -170,6 +218,7 @@ export function syncWithCloud(): Promise<SyncResult> {
       result = {
         ...next,
         localChanged: result.localChanged || next.localChanged,
+        restored: (result.restored ?? 0) + (next.restored ?? 0),
       };
     }
     return result;

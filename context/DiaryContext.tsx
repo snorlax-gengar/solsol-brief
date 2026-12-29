@@ -61,6 +61,8 @@ function updateReminders() {
 
 const CLOUD_NOTICE_KEY = '@solsol_cloud_notice';
 const CLOUD_SYNC_DELAY_MS = 1500;
+/** iCloud와 연결하지 못했을 때 다시 시도하는 간격. 그 뒤로는 앱으로 돌아올 때 다시 한다. */
+const CLOUD_ERROR_RETRY_MS = [10_000, 30_000, 90_000];
 
 // 백업이 안 되고 있을 때 한 번만 알리는 문구
 const CLOUD_NOTICES: Partial<Record<CloudState, string>> = {
@@ -92,6 +94,9 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
     lastBackedUpAt: null,
   });
   const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const errorRetriesRef = useRef(0);
+  const runCloudSyncRef = useRef<() => Promise<void>>(async () => {});
 
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fruitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -139,6 +144,26 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
       await loadLocal();
     }
 
+    // 확인 중이거나 연결에 실패했으면 잠시 뒤 다시 한다.
+    let retryDelay = result.retryInMs;
+    if (result.status.state === 'error') {
+      retryDelay ??= CLOUD_ERROR_RETRY_MS[errorRetriesRef.current];
+      errorRetriesRef.current += 1;
+    } else {
+      errorRetriesRef.current = 0;
+    }
+    if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+    if (retryDelay !== undefined) {
+      retryTimerRef.current = setTimeout(() => {
+        void runCloudSyncRef.current();
+      }, retryDelay);
+    }
+
+    if (result.restored && result.restored > 0) {
+      showToast(`iCloud에서 일기 ${result.restored}개를 가져왔어요.`);
+      return;
+    }
+
     // 백업이 안 되는 상태가 처음 생기면 한 번만 알린다. 일기가 없으면 알리지 않는다.
     const notice = CLOUD_NOTICES[result.status.state];
     const noticedState = await AsyncStorage.getItem(CLOUD_NOTICE_KEY).catch(
@@ -153,6 +178,10 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
       await AsyncStorage.removeItem(CLOUD_NOTICE_KEY).catch(() => undefined);
     }
   }, [loadLocal, showToast]);
+
+  useEffect(() => {
+    runCloudSyncRef.current = runCloudSync;
+  }, [runCloudSync]);
 
   /** 일기를 바꾼 뒤 잠시 모아서 iCloud에 올린다. */
   const scheduleCloudSync = useCallback(() => {
@@ -180,6 +209,7 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
       if (fruitTimerRef.current) clearTimeout(fruitTimerRef.current);
       if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
     };
   }, [refresh]);
 
