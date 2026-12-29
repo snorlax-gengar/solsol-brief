@@ -2,9 +2,10 @@ import React, { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Delete, Fingerprint } from 'lucide-react-native';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
-import { PIN_LENGTH } from '@/services/appLock';
 
 interface PinPadProps {
+  /** 입력받을 자릿수 */
+  length: number;
   title: string;
   message: string;
   error?: string | null;
@@ -20,6 +21,7 @@ const DIGIT_ROWS = [
 ];
 
 export function PinPad({
+  length,
   title,
   message,
   error,
@@ -41,7 +43,7 @@ export function PinPad({
     if (disabled || isSubmitting.current) return;
     const next = pinRef.current + digit;
     updatePin(next);
-    if (next.length < PIN_LENGTH) return;
+    if (next.length < length) return;
 
     isSubmitting.current = true;
     try {
@@ -88,9 +90,9 @@ export function PinPad({
       <View
         style={styles.dots}
         accessible
-        accessibilityLabel={`PIN ${PIN_LENGTH}자리 중 ${filledCount}자리 입력됨`}
+        accessibilityLabel={`PIN ${length}자리 중 ${filledCount}자리 입력됨`}
       >
-        {Array.from({ length: PIN_LENGTH }, (_, index) => (
+        {Array.from({ length }, (_, index) => (
           <View
             key={index}
             style={[styles.dot, index < filledCount && styles.dotFilled]}

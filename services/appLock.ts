@@ -6,16 +6,20 @@ import { Platform } from 'react-native';
 export interface LockSettings {
   enabled: boolean;
   biometricEnabled: boolean;
+  /** 지금 저장된 PIN의 자릿수. 예전에 정한 4자리 PIN도 그대로 쓸 수 있게 한다. */
+  pinLength: number;
 }
 
 export type PinResult =
   | { ok: true }
   | { ok: false; attemptsLeft: number; lockedUntil: number };
 
-export const PIN_LENGTH = 4;
+/** 새로 정하거나 바꾸는 PIN의 자릿수 */
+export const NEW_PIN_LENGTH = 6;
 export const DISABLED_LOCK: LockSettings = {
   enabled: false,
   biometricEnabled: false,
+  pinLength: NEW_PIN_LENGTH,
 };
 export const isLockSupported = Platform.OS !== 'web';
 
@@ -32,7 +36,12 @@ const PIN_OPTIONS: SecureStore.SecureStoreOptions = {
 };
 
 async function writeSettings(settings: LockSettings): Promise<LockSettings> {
-  await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  // 자릿수는 저장된 PIN에서 읽으므로 따로 저장하지 않는다.
+  const { enabled, biometricEnabled } = settings;
+  await AsyncStorage.setItem(
+    SETTINGS_KEY,
+    JSON.stringify({ enabled, biometricEnabled }),
+  );
   return settings;
 }
 
@@ -46,11 +55,16 @@ export async function loadLockSettings(): Promise<LockSettings> {
   const raw = await AsyncStorage.getItem(SETTINGS_KEY);
   if (!raw) return DISABLED_LOCK;
 
-  const saved = JSON.parse(raw) as LockSettings;
+  const saved = JSON.parse(raw) as Partial<LockSettings>;
   if (!saved.enabled) return DISABLED_LOCK;
 
   const pin = await SecureStore.getItemAsync(PIN_KEY, PIN_OPTIONS);
-  return pin === null ? writeSettings(DISABLED_LOCK) : saved;
+  if (pin === null) return writeSettings(DISABLED_LOCK);
+  return {
+    enabled: true,
+    biometricEnabled: saved.biometricEnabled === true,
+    pinLength: pin.length,
+  };
 }
 
 export async function savePin(
@@ -59,7 +73,7 @@ export async function savePin(
 ): Promise<LockSettings> {
   await SecureStore.setItemAsync(PIN_KEY, pin, PIN_OPTIONS);
   await AsyncStorage.removeItem(ATTEMPTS_KEY);
-  return writeSettings({ ...current, enabled: true });
+  return writeSettings({ ...current, enabled: true, pinLength: pin.length });
 }
 
 export async function removePin(): Promise<LockSettings> {

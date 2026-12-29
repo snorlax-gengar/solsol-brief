@@ -8,6 +8,7 @@ import { Colors, Spacing } from '@/constants/theme';
 import { useDiary } from '@/context/DiaryContext';
 import { useLock } from '@/context/LockContext';
 import { usePinVerification } from '@/hooks/usePinVerification';
+import { NEW_PIN_LENGTH } from '@/services/appLock';
 
 type Step = 'verify' | 'create' | 'confirm';
 
@@ -95,6 +96,7 @@ function PinSetupForm() {
         {step === 'verify' && (
           <PinPad
             title="현재 PIN"
+            length={settings.pinLength}
             message={
               isDisabling
                 ? '잠금을 끄려면 현재 PIN을 입력해 주세요'
@@ -108,7 +110,8 @@ function PinSetupForm() {
         {step === 'create' && (
           <PinPad
             title="새 PIN"
-            message="앱을 열 때 사용할 숫자 4자리를 정해 주세요"
+            length={NEW_PIN_LENGTH}
+            message={`앱을 열 때 사용할 숫자 ${NEW_PIN_LENGTH}자리를 정해 주세요`}
             error={setupError}
             onComplete={handleCreate}
           />
@@ -116,6 +119,7 @@ function PinSetupForm() {
         {step === 'confirm' && (
           <PinPad
             title="PIN 확인"
+            length={NEW_PIN_LENGTH}
             message="같은 PIN을 한 번 더 입력해 주세요"
             onComplete={handleConfirm}
           />

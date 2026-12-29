@@ -9,6 +9,7 @@ import React, {
 import { AppState, Platform } from 'react-native';
 import {
   DISABLED_LOCK,
+  NEW_PIN_LENGTH,
   loadLockSettings,
   LockSettings,
   removePin,
@@ -57,7 +58,12 @@ export function LockProvider({ children }: { children: React.ReactNode }) {
         // 잠금 여부를 알 수 없으면 일기를 보여주지 않고 잠근다.
         console.warn('[lock] Failed to load lock settings:', error);
         if (!isMounted) return;
-        setSettings({ enabled: true, biometricEnabled: false });
+        // 자릿수를 알 수 없으면 새 PIN 기준으로 받는다. 맞지 않으면 'PIN을 잊었어요'로 풀 수 있다.
+        setSettings({
+          enabled: true,
+          biometricEnabled: false,
+          pinLength: NEW_PIN_LENGTH,
+        });
         setStatus('locked');
       });
     return () => {

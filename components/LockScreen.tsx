@@ -106,7 +106,8 @@ export function LockScreen() {
         ) : (
           <PinPad
             title="솔솔믿음"
-            message="PIN 4자리를 입력해 주세요"
+            length={settings.pinLength}
+            message={`PIN ${settings.pinLength}자리를 입력해 주세요`}
             error={error}
             disabled={isLockedOut}
             onComplete={async (pin) => {
