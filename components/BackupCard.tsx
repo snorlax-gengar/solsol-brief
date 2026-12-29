@@ -133,6 +133,18 @@ export function BackupCard() {
       showToast('내보낼 일기가 아직 없어요.');
       return;
     }
+    const confirmed = await new Promise<boolean>((resolve) => {
+      Alert.alert(
+        '파일로 내보내기',
+        '이 파일에는 일기 내용이 암호화 없이 그대로 들어 있어요. 믿을 수 있는 곳에만 보관하고, 다른 사람에게 보내지 않도록 주의해 주세요.',
+        [
+          { text: '취소', style: 'cancel', onPress: () => resolve(false) },
+          { text: '내보내기', onPress: () => resolve(true) },
+        ],
+        { cancelable: true, onDismiss: () => resolve(false) },
+      );
+    });
+    if (!confirmed) return;
     setBusy('export');
     try {
       await runWithSystemPrompt(exportBackupFile);
@@ -156,7 +168,7 @@ export function BackupCard() {
       const confirmed = await new Promise<boolean>((resolve) => {
         Alert.alert(
           '일기 가져오기',
-          `일기 ${picked.total}개를 가져올까요?\n같은 날짜에 일기가 있으면 더 최근에 고친 쪽을 남겨요.`,
+          `일기 ${picked.total}개를 가져올까요?\n이미 일기가 있는 날짜는 그대로 두고, 없는 날짜만 추가해요.`,
           [
             { text: '취소', style: 'cancel', onPress: () => resolve(false) },
             { text: '가져오기', onPress: () => resolve(true) },

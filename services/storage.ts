@@ -8,6 +8,7 @@ import {
 import { getTreeStage, TreeStage } from '@/utils/tree';
 import { updateHomeWidget } from '@/services/widget';
 import {
+  addMissingEntries,
   BackupContent,
   isSameContent,
   mergeBackups,
@@ -138,6 +139,24 @@ export function mergeBackupIntoLocal(remote: BackupContent): Promise<{
     const localDates = new Set(local.entries.map((e) => e.date));
     const added = merged.entries.filter((e) => !localDates.has(e.date)).length;
     return { merged, changed, added };
+  });
+}
+
+/** 파일에서 가져온 일기 중 이 기기에 없는 날짜만 더한다. */
+export function addEntriesFromFile(
+  incoming: DiaryEntry[],
+): Promise<{ added: number }> {
+  return enqueue(async () => {
+    const local = await readBackupContent();
+    const { content, added } = addMissingEntries(local, incoming);
+    if (added.length > 0) {
+      await persistDiaries(content.entries);
+      if (content.startDate) {
+        await AsyncStorage.setItem(STORAGE_KEYS.START_DATE, content.startDate);
+      }
+      await syncWidgetSnapshot(content.entries);
+    }
+    return { added: added.length };
   });
 }
 

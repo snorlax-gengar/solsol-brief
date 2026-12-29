@@ -123,6 +123,47 @@ export function mergeBackups(a: BackupContent, b: BackupContent): BackupContent 
   return { startDate, entries, deletedDates };
 }
 
+/**
+ * 파일에서 가져올 때 쓴다. 이 기기에 없는 날짜의 일기만 더하고,
+ * 이미 있는 일기와 삭제 기록은 파일 내용과 상관없이 그대로 둔다.
+ * 다른 사람이 준 파일이나 조작된 파일로 일기가 지워지거나 바뀌지 않게 하기 위해서다.
+ */
+export function addMissingEntries(
+  local: BackupContent,
+  incoming: DiaryEntry[],
+  now: Date = new Date(),
+): { content: BackupContent; added: DiaryEntry[] } {
+  const nowIso = now.toISOString();
+  const localDates = new Set(local.entries.map((e) => e.date));
+  const added: DiaryEntry[] = [];
+  for (const entry of incoming) {
+    if (localDates.has(entry.date)) continue;
+    // 미래 시각이면 다른 기기의 수정보다 늘 앞서게 되므로 지금 시각으로 맞춘다.
+    const updatedAt = entry.updatedAt > nowIso ? nowIso : entry.updatedAt;
+    const createdAt = entry.createdAt > nowIso ? nowIso : entry.createdAt;
+    // 이 기기에서 그 뒤에 지운 일기라면 지운 상태를 따른다.
+    const deletedAt = local.deletedDates[entry.date];
+    if (deletedAt && deletedAt >= updatedAt) continue;
+    added.push({ ...entry, createdAt, updatedAt });
+    localDates.add(entry.date);
+  }
+
+  const dates = [
+    ...(local.startDate ? [local.startDate] : []),
+    ...added.map((e) => e.date),
+  ].sort();
+  return {
+    content: {
+      startDate: dates[0] ?? null,
+      entries: [...local.entries, ...added].sort((x, y) =>
+        y.date.localeCompare(x.date),
+      ),
+      deletedDates: local.deletedDates,
+    },
+    added,
+  };
+}
+
 function fingerprint(content: BackupContent): string {
   const entries = [...content.entries]
     .sort((x, y) => x.date.localeCompare(y.date))

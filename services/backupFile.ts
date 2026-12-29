@@ -2,7 +2,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { parseBackup, toBackupData } from '@/services/backupData';
-import { getBackupContent, mergeBackupIntoLocal } from '@/services/storage';
+import { addEntriesFromFile, getBackupContent } from '@/services/storage';
 import { getKSTDateString } from '@/utils/date';
 
 /** 일기를 파일로 만들어 공유 시트를 연다. 저장 위치는 사용자가 고른다. */
@@ -45,8 +45,8 @@ export async function pickBackupFile(): Promise<PickedBackup | null> {
     total: data.entries.length,
     skipped,
     apply: async () => {
-      const { added } = await mergeBackupIntoLocal(data);
-      return { added };
+      // 파일의 삭제 기록과 같은 날짜 일기는 쓰지 않는다 (addMissingEntries 참고).
+      return addEntriesFromFile(data.entries);
     },
   };
 }
