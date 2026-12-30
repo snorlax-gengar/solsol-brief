@@ -18,6 +18,11 @@ interface BiblePickerProps {
   onSelect: (ref: ChapterRef) => void;
 }
 
+const GRID_PADDING = Spacing.lg;
+const GRID_GAP = 10;
+const CHAPTER_MIN = 56;
+const BOOK_MIN = 100;
+
 export function BiblePicker({
   visible,
   current,
@@ -28,6 +33,16 @@ export function BiblePicker({
     current.book > OLD_TESTAMENT_COUNT ? 'new' : 'old',
   );
   const [pickedBook, setPickedBook] = useState<BibleBook | null>(null);
+  const [gridWidth, setGridWidth] = useState(0);
+
+  // 화면 너비에 맞춰 칸 수와 칸 크기를 정한다 (기기·iPad 시트 크기에 따라 자동)
+  const usable = Math.max(0, gridWidth - GRID_PADDING * 2);
+  const columnsFor = (minCell: number) =>
+    Math.max(1, Math.floor((usable + GRID_GAP) / (minCell + GRID_GAP)));
+  const cellWidthFor = (columns: number) =>
+    Math.floor((usable - GRID_GAP * (columns - 1)) / columns);
+  const chapterCell = cellWidthFor(columnsFor(CHAPTER_MIN));
+  const bookCell = cellWidthFor(columnsFor(BOOK_MIN));
 
   const handleClose = () => {
     setPickedBook(null);
@@ -107,8 +122,11 @@ export function BiblePicker({
           </View>
         )}
 
-        <ScrollView contentContainerStyle={styles.grid}>
-          {pickedBook
+        <ScrollView
+          onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)}
+          contentContainerStyle={styles.grid}
+        >
+          {gridWidth > 0 && (pickedBook
             ? pickedBook.chapters.map((_, i) => {
                 const chapter = i + 1;
                 const isCurrent =
@@ -124,7 +142,8 @@ export function BiblePicker({
                     accessibilityRole="button"
                     accessibilityLabel={`${pickedBook.name} ${chapter}장`}
                     style={({ pressed }) => [
-                      styles.chapterCell,
+                      styles.cell,
+                      { width: chapterCell, height: Math.min(chapterCell, 54) },
                       isCurrent && styles.cellCurrent,
                       pressed && styles.cellPressed,
                     ]}
@@ -154,7 +173,8 @@ export function BiblePicker({
                     }}
                     accessibilityRole="button"
                     style={({ pressed }) => [
-                      styles.bookCell,
+                      styles.cell,
+                      { width: bookCell, height: 52 },
                       isCurrent && styles.cellCurrent,
                       pressed && styles.cellPressed,
                     ]}
@@ -171,7 +191,7 @@ export function BiblePicker({
                     </Text>
                   </Pressable>
                 );
-              })}
+              }))}
           <Text style={styles.attribution}>{BIBLE_ATTRIBUTION}</Text>
         </ScrollView>
       </SafeAreaView>
@@ -231,44 +251,38 @@ const styles = StyleSheet.create({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    paddingHorizontal: Spacing.md,
+    paddingHorizontal: GRID_PADDING,
+    paddingTop: Spacing.sm,
     paddingBottom: Spacing.xl,
-    gap: 8,
+    gap: GRID_GAP,
   },
-  bookCell: {
-    width: '31.5%',
-    paddingVertical: 13,
-    paddingHorizontal: 6,
-    alignItems: 'center',
-    borderRadius: Radius.sm,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.borderSubtle,
-  },
-  chapterCell: {
-    width: '18.5%',
-    aspectRatio: 1.2,
+  cell: {
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: Radius.sm,
+    paddingHorizontal: 6,
+    borderRadius: Radius.md,
     backgroundColor: Colors.surface,
     borderWidth: 1,
     borderColor: Colors.borderSubtle,
   },
   cellCurrent: {
-    backgroundColor: Colors.primarySoft,
-    borderColor: Colors.primaryLight,
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
   },
   cellPressed: {
     opacity: 0.6,
   },
   cellText: {
-    fontSize: 15,
+    fontSize: 16,
+    lineHeight: 20,
     color: Colors.textPrimary,
     fontWeight: '500',
+    textAlign: 'center',
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   cellTextCurrent: {
-    color: Colors.primaryDark,
+    color: Colors.textOnPrimary,
     fontWeight: '700',
   },
   attribution: {

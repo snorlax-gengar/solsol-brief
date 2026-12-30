@@ -86,6 +86,11 @@ export default function BibleScreen() {
     saveBiblePosition(ALL_CHAPTERS[clamped]);
   }, []);
 
+  const handleNavigate = useCallback(
+    (nextIndex: number) => goTo(nextIndex, true),
+    [goTo],
+  );
+
   const handleMomentumEnd = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       const next = Math.round(e.nativeEvent.contentOffset.x / width);
@@ -167,9 +172,10 @@ export default function BibleScreen() {
         }
         onToggleVerse={handleToggleVerse}
         bottomInset={selection ? 130 : 0}
+        onNavigate={handleNavigate}
       />
     ),
-    [width, fontSize, selection, handleToggleVerse],
+    [width, fontSize, selection, handleToggleVerse, handleNavigate],
   );
 
   const getItemLayout = useCallback(
@@ -192,9 +198,9 @@ export default function BibleScreen() {
           hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel="이전 장"
-          style={[styles.iconButton, index === 0 && styles.disabled]}
+          style={[styles.arrowButton, index === 0 && styles.disabled]}
         >
-          <ChevronLeft size={22} color={Colors.textPrimary} />
+          <ChevronLeft size={22} color={Colors.primary} />
         </Pressable>
 
         <Pressable
@@ -220,11 +226,11 @@ export default function BibleScreen() {
           accessibilityRole="button"
           accessibilityLabel="다음 장"
           style={[
-            styles.iconButton,
+            styles.arrowButton,
             index === ALL_CHAPTERS.length - 1 && styles.disabled,
           ]}
         >
-          <ChevronRight size={22} color={Colors.textPrimary} />
+          <ChevronRight size={22} color={Colors.primary} />
         </Pressable>
 
         <View style={styles.fontButtons}>
@@ -347,6 +353,15 @@ const styles = StyleSheet.create({
     height: 40,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  arrowButton: {
+    width: 38,
+    height: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Radius.full,
+    backgroundColor: Colors.primarySoft,
+    marginHorizontal: 2,
   },
   disabled: {
     opacity: 0.3,

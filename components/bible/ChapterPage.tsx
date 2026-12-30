@@ -1,12 +1,20 @@
 import React, { memo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import {
+  ALL_CHAPTERS,
   BIBLE_ATTRIBUTION,
   ChapterRef,
+  chapterIndexOf,
   getBook,
   getChapterVerses,
 } from '@/services/bible';
+
+function chapterLabel(ref: ChapterRef): string {
+  const book = getBook(ref.book);
+  return `${book.name} ${ref.chapter}${book.code === 'PSA' ? '편' : '장'}`;
+}
 
 interface ChapterPageProps {
   chapterRef: ChapterRef;
@@ -16,6 +24,8 @@ interface ChapterPageProps {
   selected: number[];
   onToggleVerse: (ref: ChapterRef, verse: number) => void;
   bottomInset: number;
+  /** 앞뒤 장으로 이동 (전체 장 목록의 위치) */
+  onNavigate: (index: number) => void;
 }
 
 function ChapterPageInner({
@@ -25,7 +35,11 @@ function ChapterPageInner({
   selected,
   onToggleVerse,
   bottomInset,
+  onNavigate,
 }: ChapterPageProps) {
+  const index = chapterIndexOf(chapterRef);
+  const prev = index > 0 ? ALL_CHAPTERS[index - 1] : null;
+  const next = index < ALL_CHAPTERS.length - 1 ? ALL_CHAPTERS[index + 1] : null;
   const verses = getChapterVerses(chapterRef);
   const book = getBook(chapterRef.book);
   const lineHeight = Math.round(fontSize * 1.7);
@@ -78,6 +92,44 @@ function ChapterPageInner({
           );
         })}
 
+        <View style={styles.navRow}>
+          {prev ? (
+            <Pressable
+              onPress={() => onNavigate(index - 1)}
+              accessibilityRole="button"
+              accessibilityLabel={`이전: ${chapterLabel(prev)}`}
+              style={({ pressed }) => [
+                styles.navButton,
+                styles.navPrev,
+                pressed && styles.navPressed,
+              ]}
+            >
+              <ChevronLeft size={18} color={Colors.textSecondary} />
+              <Text style={styles.navPrevText} numberOfLines={1}>
+                이전
+              </Text>
+            </Pressable>
+          ) : null}
+          {next ? (
+            <Pressable
+              onPress={() => onNavigate(index + 1)}
+              accessibilityRole="button"
+              accessibilityLabel={`다음: ${chapterLabel(next)}`}
+              style={({ pressed }) => [
+                styles.navButton,
+                styles.navNext,
+                pressed && styles.navPressed,
+              ]}
+            >
+              <Text style={styles.navNextText} numberOfLines={1}>
+                다음 · {chapterLabel(next)}
+              </Text>
+              <ChevronRight size={18} color={Colors.textOnPrimary} />
+            </Pressable>
+          ) : null}
+        </View>
+        <Text style={styles.swipeHint}>좌우로 밀어서 넘길 수도 있어요</Text>
+
         <Text style={styles.attribution}>{BIBLE_ATTRIBUTION}</Text>
       </ScrollView>
     </View>
@@ -121,8 +173,51 @@ const styles = StyleSheet.create({
   verseTextSelected: {
     color: Colors.primaryDark,
   },
-  attribution: {
+  navRow: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
     marginTop: Spacing.xl,
+  },
+  navButton: {
+    height: 50,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.md,
+  },
+  navPrev: {
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  navNext: {
+    flex: 1,
+    backgroundColor: Colors.primary,
+  },
+  navPressed: {
+    opacity: 0.7,
+  },
+  navPrevText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: Colors.textSecondary,
+  },
+  navNextText: {
+    flexShrink: 1,
+    fontSize: 15,
+    fontWeight: '700',
+    color: Colors.textOnPrimary,
+  },
+  swipeHint: {
+    marginTop: Spacing.sm,
+    fontSize: 12,
+    color: Colors.textMuted,
+    textAlign: 'center',
+  },
+  attribution: {
+    marginTop: Spacing.lg,
     fontSize: 12,
     color: Colors.textMuted,
     textAlign: 'center',
