@@ -90,3 +90,12 @@ utils/
 ## 4. 문서 및 진행 내역 관리
 - 프로젝트 작업 진행 현황, 완료된 기능, 검증 결과 및 향후 과제는 [PROGRESS.md](./PROGRESS.md)에 지속적으로 기록·관리한다.
 - 새로운 기능을 구현하거나 구조를 변경할 때는 [PRD.md](./prd.md), [RULES.md](./rules.md)와 함께 [PROGRESS.md](./PROGRESS.md)를 최신 상태로 유지한다.
+
+## EAS 빌드 한도 아끼기 (2026-12-30)
+- JavaScript·화면·문구만 바꿨으면 빌드 대신 EAS Update를 쓴다: `npx eas-cli@latest update --channel production --environment production --platform ios --message "설명"`.
+- **네이티브가 바뀌면(라이브러리, 위젯, 권한, 아이콘, Expo 버전, app.json의 네이티브 설정) `app.json`의 `version`을 올리고 새로 빌드한다.** 업데이트는 같은 `version`의 빌드에 전달되므로, 올리지 않으면 예전 빌드가 깨질 수 있다.
+- 무료 요금제의 iOS 빌드는 월 15회이므로, 수정마다 빌드하지 않고 모아서 한 번에 올린다.
+- 빌드 전에 `npx tsc --noEmit`, `npx expo lint`, `npx expo export --platform ios`를 통과시킨다.
+- 의존성을 바꿨으면 `npm ci --dry-run`으로 `package-lock.json`이 맞는지 확인한다.
+- 화면과 JS 동작은 웹 등으로 먼저 확인하고, 네이티브 기능만 TestFlight에서 확인한다.
+- 빌드를 권하기 전에 꼭 필요한 빌드인지, 함께 넣을 수정이 남았는지 확인한다.
