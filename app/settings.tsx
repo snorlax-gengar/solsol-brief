@@ -1,7 +1,7 @@
 import React from 'react';
 import { Platform, Pressable, ScrollView, Text } from 'react-native';
 import { useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SeasonScreen } from '@/components/SeasonScreen';
 import { ChevronLeft } from 'lucide-react-native';
 import { AppLockCard } from '@/components/AppLockCard';
 import { BackupCard } from '@/components/BackupCard';
@@ -27,7 +27,7 @@ export default function SettingsScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+    <SeasonScreen edges={['top', 'bottom']}>
       <Pressable
         onPress={handleBack}
         hitSlop={10}
@@ -50,15 +50,11 @@ export default function SettingsScreen() {
           </Text>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </SeasonScreen>
   );
 }
 
 const useStyles = makeStyles((Colors, Typography) => ({
-  safeArea: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
   backButton: {
     flexDirection: 'row',
     alignItems: 'center',

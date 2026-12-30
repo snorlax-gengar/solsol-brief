@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SeasonScreen } from '@/components/SeasonScreen';
 import { CheckCircle2, Edit3, PenLine, Settings, Sparkles } from 'lucide-react-native';
 import {
   Radius,
@@ -137,7 +137,7 @@ export default function HomeScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SeasonScreen edges={['top']}>
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
@@ -258,15 +258,11 @@ export default function HomeScreen() {
         onEdit={handleEditFromModal}
         onDelete={handleDeleteFromModal}
       />
-    </SafeAreaView>
+    </SeasonScreen>
   );
 }
 
 const useStyles = makeStyles((Colors, Typography) => ({
-  safeArea: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
   scroll: {
     flex: 1,
   },

@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SeasonScreen } from '@/components/SeasonScreen';
 import {
   Flame,
   PenLine,
@@ -211,7 +211,7 @@ export default function HistoryScreen() {
   ) : undefined;
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SeasonScreen edges={['top']}>
       <FlatList
         data={entries}
         keyExtractor={(item) => item.id}
@@ -230,15 +230,11 @@ export default function HistoryScreen() {
           />
         }
       />
-    </SafeAreaView>
+    </SeasonScreen>
   );
 }
 
 const useStyles = makeStyles((Colors, Typography) => ({
-  safeArea: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
   listContent: {
     paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.md,
