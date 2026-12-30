@@ -4,6 +4,7 @@ import {
   FlatList,
   Platform,
   Pressable,
+  RefreshControl,
   Text,
   View,
 } from 'react-native';
@@ -27,12 +28,15 @@ import { useDiary } from '@/context/DiaryContext';
 import { DiaryEntry } from '@/services/storage';
 import { calculateStreak, formatKoreanDate, getKSTDateString } from '@/utils/date';
 import { getTreeStageInfo } from '@/utils/tree';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
 
 export default function HistoryScreen() {
   const Colors = useColors();
   const styles = useStyles();
   const router = useRouter();
   const { entries, snapshot, seedSamples, resetAll } = useDiary();
+
+  const { refreshing, onRefresh } = usePullRefresh();
 
   const streak = useMemo(
     () => calculateStreak(entries.map((e) => e.date)),
@@ -217,6 +221,14 @@ export default function HistoryScreen() {
         ListFooterComponent={ListFooter}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={Colors.primary}
+            colors={[Colors.primary]}
+          />
+        }
       />
     </SafeAreaView>
   );

@@ -4,6 +4,7 @@ import {
   Alert,
   Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   View,
@@ -27,6 +28,7 @@ import { VerseCard } from '@/components/VerseCard';
 import { DiaryPreviewModal } from '@/components/DiaryPreviewModal';
 import { LoadErrorCard } from '@/components/LoadErrorCard';
 import { RestoreBanner } from '@/components/RestoreBanner';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
 
 export default function HomeScreen() {
   const Colors = useColors();
@@ -42,6 +44,8 @@ export default function HomeScreen() {
     removeEntry,
     cloudStatus,
   } = useDiary();
+
+  const { refreshing, onRefresh } = usePullRefresh();
 
   const isLookingForBackup =
     !isLoading &&
@@ -138,6 +142,14 @@ export default function HomeScreen() {
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={Colors.primary}
+            colors={[Colors.primary]}
+          />
+        }
       >
         {/* 상단: 이름과 설정, 그 아래 오늘 상태 */}
         <View style={styles.topBar}>
