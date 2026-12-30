@@ -3,12 +3,18 @@ import {
   Modal,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { BookOpen, Calendar, Edit3, Trash2, X } from 'lucide-react-native';
-import { Colors, Radius, Shadows, Spacing, Typography } from '@/constants/theme';
+import {
+  Radius,
+  Shadows,
+  Spacing,
+  VERSE_FONT,
+  useColors,
+  makeStyles,
+} from '@/constants/theme';
 import { DiaryEntry } from '@/services/storage';
 import { formatKoreanDate } from '@/utils/date';
 
@@ -27,6 +33,8 @@ export function DiaryPreviewModal({
   onEdit,
   onDelete,
 }: DiaryPreviewModalProps) {
+  const Colors = useColors();
+  const styles = useStyles();
   if (!entry) return null;
 
   return (
@@ -105,7 +113,7 @@ export function DiaryPreviewModal({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((Colors, Typography) => ({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(34, 40, 35, 0.42)',
@@ -183,13 +191,14 @@ const styles = StyleSheet.create({
   },
   verseLabel: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
     color: Colors.primaryDark,
   },
   verseText: {
-    ...Typography.verse,
-    fontSize: 14,
+    fontFamily: VERSE_FONT,
+    fontSize: 15,
     lineHeight: 22,
+    color: Colors.textPrimary,
   },
   contentBox: {
     backgroundColor: Colors.background,
@@ -199,7 +208,7 @@ const styles = StyleSheet.create({
   contentLabel: {
     ...Typography.caption,
     marginBottom: 6,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   contentText: {
     ...Typography.body,
@@ -221,8 +230,8 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.dangerSoft,
   },
   deleteText: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: '500',
     color: Colors.danger,
   },
   editButton: {
@@ -236,11 +245,11 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primary,
   },
   editText: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: '500',
     color: Colors.textOnPrimary,
   },
   pressed: {
     opacity: 0.82,
   },
-});
+}));

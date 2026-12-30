@@ -5,7 +5,6 @@ import {
   Linking,
   Platform,
   Pressable,
-  StyleSheet,
   Text,
   View,
 } from 'react-native';
@@ -17,7 +16,12 @@ import {
   Download,
   Upload,
 } from 'lucide-react-native';
-import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
+import {
+  Radius,
+  Spacing,
+  useColors,
+  makeStyles,
+} from '@/constants/theme';
 import { useDiary } from '@/context/DiaryContext';
 import { useLock } from '@/context/LockContext';
 import { exportBackupFile, pickBackupFile } from '@/services/backupFile';
@@ -113,6 +117,8 @@ function describe(status: CloudStatus): StatusView {
 }
 
 export function BackupCard() {
+  const Colors = useColors();
+  const styles = useStyles();
   const { cloudStatus, syncNow, refresh, showToast, entries } = useDiary();
   const { runWithSystemPrompt } = useLock();
   const [busy, setBusy] = useState<'sync' | 'export' | 'import' | null>(null);
@@ -296,7 +302,7 @@ export function BackupCard() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((Colors, Typography) => ({
   card: {
     backgroundColor: Colors.surface,
     borderRadius: Radius.lg,
@@ -324,7 +330,7 @@ const styles = StyleSheet.create({
   },
   statusTitle: {
     ...Typography.body,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   statusDetail: {
     ...Typography.bodySecondary,
@@ -332,7 +338,7 @@ const styles = StyleSheet.create({
   link: {
     ...Typography.bodySecondary,
     color: Colors.primaryDark,
-    fontWeight: '600',
+    fontWeight: '500',
     marginTop: 2,
   },
   syncHint: {
@@ -348,7 +354,7 @@ const styles = StyleSheet.create({
   },
   primaryButtonText: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '500',
     color: Colors.primaryDark,
   },
   fileArea: {
@@ -377,10 +383,10 @@ const styles = StyleSheet.create({
   },
   fileButtonText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
     color: Colors.primaryDark,
   },
   pressed: {
     opacity: 0.75,
   },
-});
+}));

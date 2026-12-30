@@ -1,7 +1,13 @@
 import React, { memo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View, useColorScheme } from 'react-native';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import {
+  Radius,
+  Spacing,
+  VERSE_FONT,
+  useColors,
+  makeStyles,
+} from '@/constants/theme';
 import {
   ALL_CHAPTERS,
   BIBLE_ATTRIBUTION,
@@ -10,6 +16,11 @@ import {
   getBook,
   getChapterVerses,
 } from '@/services/bible';
+import {
+  HIGHLIGHT_COLORS,
+  HighlightMap,
+  highlightKey,
+} from '@/services/bibleHighlights';
 
 function chapterLabel(ref: ChapterRef): string {
   const book = getBook(ref.book);
@@ -26,6 +37,7 @@ interface ChapterPageProps {
   bottomInset: number;
   /** 앞뒤 장으로 이동 (전체 장 목록의 위치) */
   onNavigate: (index: number) => void;
+  highlights: HighlightMap;
 }
 
 function ChapterPageInner({
@@ -36,14 +48,18 @@ function ChapterPageInner({
   onToggleVerse,
   bottomInset,
   onNavigate,
+  highlights,
 }: ChapterPageProps) {
+  const Colors = useColors();
+  const styles = useStyles();
+  const fillKey = useColorScheme() === 'dark' ? 'darkFill' : 'fill';
   const index = chapterIndexOf(chapterRef);
   const prev = index > 0 ? ALL_CHAPTERS[index - 1] : null;
   const next = index < ALL_CHAPTERS.length - 1 ? ALL_CHAPTERS[index + 1] : null;
+  const nextIsNewBook = !!next && next.book !== chapterRef.book;
+  const prevIsNewBook = !!prev && prev.book !== chapterRef.book;
   const verses = getChapterVerses(chapterRef);
-  const book = getBook(chapterRef.book);
   const lineHeight = Math.round(fontSize * 1.7);
-  const isPsalm = book.code === 'PSA';
 
   return (
     <View style={{ width }}>
@@ -54,14 +70,10 @@ function ChapterPageInner({
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.chapterTitle}>
-          {book.name} {chapterRef.chapter}
-          {isPsalm ? '편' : '장'}
-        </Text>
-
         {verses.map((text, i) => {
           const verse = i + 1;
           const isSelected = selected.includes(verse);
+          const color = highlights[highlightKey(chapterRef, verse)];
           return (
             <Pressable
               key={verse}
@@ -69,7 +81,12 @@ function ChapterPageInner({
               accessibilityRole="button"
               accessibilityState={{ selected: isSelected }}
               accessibilityLabel={`${verse}절 ${text}`}
-              style={[styles.verseRow, isSelected && styles.verseSelected]}
+              style={[
+                styles.verseRow,
+                color && { backgroundColor: HIGHLIGHT_COLORS[color][fillKey] },
+                isSelected && styles.verseSelected,
+                isSelected && color && { backgroundColor: HIGHLIGHT_COLORS[color][fillKey] },
+              ]}
             >
               <Text
                 style={[
@@ -83,7 +100,6 @@ function ChapterPageInner({
                 style={[
                   styles.verseText,
                   { fontSize, lineHeight },
-                  isSelected && styles.verseTextSelected,
                 ]}
               >
                 {text}
@@ -106,7 +122,7 @@ function ChapterPageInner({
             >
               <ChevronLeft size={18} color={Colors.textSecondary} />
               <Text style={styles.navPrevText} numberOfLines={1}>
-                이전
+                {prevIsNewBook ? '이전 권' : '이전'}
               </Text>
             </Pressable>
           ) : null}
@@ -122,7 +138,9 @@ function ChapterPageInner({
               ]}
             >
               <Text style={styles.navNextText} numberOfLines={1}>
-                다음 · {chapterLabel(next)}
+                {nextIsNewBook
+                  ? `다음 권 · ${getBook(next.book).name}`
+                  : `다음 · ${chapterLabel(next)}`}
               </Text>
               <ChevronRight size={18} color={Colors.textOnPrimary} />
             </Pressable>
@@ -138,40 +156,35 @@ function ChapterPageInner({
 
 export const ChapterPage = memo(ChapterPageInner);
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((Colors) => ({
   content: {
-    paddingHorizontal: Spacing.lg,
+    paddingHorizontal: Spacing.md,
     paddingTop: Spacing.md,
-  },
-  chapterTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    marginBottom: Spacing.md,
-    marginLeft: 4,
   },
   verseRow: {
     flexDirection: 'row',
     paddingVertical: 5,
-    paddingHorizontal: 6,
+    paddingRight: 8,
     borderRadius: Radius.sm,
+    borderLeftWidth: 3,
+    borderLeftColor: 'transparent',
+    marginVertical: 1,
   },
   verseSelected: {
+    borderLeftColor: Colors.primary,
     backgroundColor: Colors.primarySoft,
   },
   verseNumber: {
-    width: 30,
+    width: 24,
     color: Colors.primary,
-    fontWeight: '700',
+    fontWeight: '600',
     textAlign: 'right',
-    marginRight: 10,
+    marginRight: 9,
   },
   verseText: {
+    fontFamily: VERSE_FONT,
     flex: 1,
     color: Colors.textPrimary,
-  },
-  verseTextSelected: {
-    color: Colors.primaryDark,
   },
   navRow: {
     flexDirection: 'row',
@@ -201,13 +214,13 @@ const styles = StyleSheet.create({
   },
   navPrevText: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '500',
     color: Colors.textSecondary,
   },
   navNextText: {
     flexShrink: 1,
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '600',
     color: Colors.textOnPrimary,
   },
   swipeHint: {
@@ -222,4 +235,4 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
     textAlign: 'center',
   },
-});
+}));

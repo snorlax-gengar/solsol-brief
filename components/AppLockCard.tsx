@@ -1,13 +1,20 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, Switch, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ChevronRight } from 'lucide-react-native';
-import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
+import {
+  Radius,
+  Spacing,
+  useColors,
+  makeStyles,
+} from '@/constants/theme';
 import { useDiary } from '@/context/DiaryContext';
 import { useLock } from '@/context/LockContext';
 import { authenticateWithBiometrics, canUseBiometrics } from '@/services/appLock';
 
 export function AppLockCard() {
+  const Colors = useColors();
+  const styles = useStyles();
   const router = useRouter();
   const { showToast } = useDiary();
   const { settings, setBiometricEnabled, runWithSystemPrompt } = useLock();
@@ -96,7 +103,7 @@ export function AppLockCard() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((Colors, Typography) => ({
   card: {
     backgroundColor: Colors.surface,
     borderRadius: Radius.lg,
@@ -128,4 +135,4 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.75,
   },
-});
+}));

@@ -1,7 +1,13 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { BookOpen, PenLine, RefreshCw } from 'lucide-react-native';
-import { Colors, Radius, Shadows, Spacing, Typography } from '@/constants/theme';
+import {
+  Radius,
+  Shadows,
+  Spacing,
+  useColors,
+  makeStyles,
+} from '@/constants/theme';
 import { BibleVerse } from '@/constants/verses';
 
 interface VerseCardProps {
@@ -15,6 +21,8 @@ export function VerseCard({
   onRefresh,
   onWriteWithVerse,
 }: VerseCardProps) {
+  const Colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.card}>
       <View style={styles.header}>
@@ -57,7 +65,7 @@ export function VerseCard({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((Colors, Typography) => ({
   card: {
     backgroundColor: Colors.surface,
     borderRadius: Radius.lg,
@@ -88,7 +96,7 @@ const styles = StyleSheet.create({
   label: {
     ...Typography.caption,
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
     color: Colors.primaryDark,
   },
   refreshButton: {
@@ -130,8 +138,8 @@ const styles = StyleSheet.create({
     opacity: 0.82,
   },
   ctaText: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: '500',
     color: Colors.primaryDark,
   },
-});
+}));

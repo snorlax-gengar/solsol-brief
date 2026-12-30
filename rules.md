@@ -32,7 +32,7 @@ components/
   LockOverlay.tsx      # 모달 위까지 덮는 잠금/가림막
   LockScreen.tsx       # PIN·생체인증 잠금 화면
   PinPad.tsx           # 숫자 키패드
-  bible/               # 성경 장 화면(ChapterPage), 책·장 고르기(BiblePicker)
+  bible/               # 성경 장 화면(ChapterPage), 장 번호 띠(ChapterStrip), 책·장 고르기(BiblePicker)
 context/
   DiaryContext.tsx     # 일기·스냅샷 상태
   LockContext.tsx      # 잠금 상태
@@ -53,6 +53,7 @@ services/
   cloudSync.ts         # iCloud 자동 백업과 상태
   backupFile.ts        # 파일 내보내기·가져오기
   bible.ts             # 성경 본문 읽기, 절 표기, 읽던 위치·글자 크기
+  bibleHighlights.ts   # 성경 형광펜 (4색)
 modules/
   solsol-icloud/       # iCloud Drive 파일 읽기·쓰기 로컬 Expo 모듈 (Swift)
 plugins/
@@ -80,6 +81,11 @@ utils/
 - `assets/bible/*.json`은 손으로 고치지 않는다. 바꿔야 하면 [docs/bible-source.md](./docs/bible-source.md)의 방법으로 다시 만든다.
 - `constants/verses.ts`의 성구는 참조 범위의 개역한글 본문과 글자 하나까지 같아야 한다.
 - 성경을 보여 주는 화면에는 "성경전서 개역한글판 (대한성서공회, 1961)" 출처를 표시한다.
+
+## 3-2. 디자인 원칙
+- 색은 고정값을 쓰지 않는다. 컴포넌트에서 `const Colors = useColors();`, 스타일은 `makeStyles((Colors, Typography) => ({...}))`로 만들어 라이트·다크를 모두 지원한다.
+- 말씀에만 `VERSE_FONT`(나눔명조)를 쓴다. 굵기 지정은 하지 않는다(보통 굵기만 포함).
+- 글자 크기는 12·13·15·17·20·26을 우선 쓴다. 보조 글씨도 바탕과 명암비 4.5:1 이상.
 
 ## 4. 문서 및 진행 내역 관리
 - 프로젝트 작업 진행 현황, 완료된 기능, 검증 결과 및 향후 과제는 [PROGRESS.md](./PROGRESS.md)에 지속적으로 기록·관리한다.

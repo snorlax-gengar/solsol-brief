@@ -1,16 +1,27 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useEffect } from 'react';
+import { Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
+import * as SystemUI from 'expo-system-ui';
+import { NanumMyeongjo_400Regular } from '@expo-google-fonts/nanum-myeongjo/400Regular';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Sparkles } from 'lucide-react-native';
 import { LockOverlay } from '@/components/LockOverlay';
 import { DiaryProvider, useDiary } from '@/context/DiaryContext';
 import { LockProvider } from '@/context/LockContext';
 import { useReminderNavigation } from '@/hooks/useReminderNavigation';
-import { Colors, Radius, Shadows, Spacing } from '@/constants/theme';
+import {
+  Radius,
+  Shadows,
+  Spacing,
+  useColors,
+  makeStyles,
+} from '@/constants/theme';
 
 function ToastOverlay() {
+  const Colors = useColors();
+  const styles = useStyles();
   const { toastMessage } = useDiary();
   const insets = useSafeAreaInsets();
 
@@ -30,13 +41,25 @@ function ToastOverlay() {
 }
 
 export default function RootLayout() {
+  // 말씀용 글꼴을 먼저 불러온다. 실패해도 기본 글꼴로 계속 실행한다.
+  const [fontsLoaded, fontError] = useFonts({ NanumMyeongjo_400Regular });
+  if (!fontsLoaded && !fontError) return null;
+  return <AppRoot />;
+}
+
+function AppRoot() {
+  const Colors = useColors();
+  // 화면 전환·키보드 뒤로 비치는 바탕색도 화면 모드를 따른다.
+  useEffect(() => {
+    void SystemUI.setBackgroundColorAsync(Colors.background);
+  }, [Colors.background]);
   useReminderNavigation();
 
   return (
     <SafeAreaProvider>
       <LockProvider>
         <DiaryProvider>
-          <StatusBar style="dark" />
+          <StatusBar style="auto" />
           <Stack
             screenOptions={{
               headerShown: false,
@@ -63,7 +86,7 @@ export default function RootLayout() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((Colors) => ({
   toastContainer: {
     position: 'absolute',
     left: Spacing.lg,
@@ -84,6 +107,6 @@ const styles = StyleSheet.create({
   toastText: {
     color: Colors.textOnPrimary,
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
-});
+}));

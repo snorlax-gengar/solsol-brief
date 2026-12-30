@@ -1,7 +1,13 @@
 import React, { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import { ChevronDown, ChevronUp, Smartphone } from 'lucide-react-native';
-import { Colors, Radius, Shadows, Spacing, Typography } from '@/constants/theme';
+import {
+  Radius,
+  Shadows,
+  Spacing,
+  useColors,
+  makeStyles,
+} from '@/constants/theme';
 import { DiaryEntry, WidgetSnapshot } from '@/services/storage';
 import { getTreeStageInfo } from '@/utils/tree';
 import { TreeCanvas } from '@/components/TreeCanvas';
@@ -12,6 +18,8 @@ interface WidgetPreviewProps {
 }
 
 export function WidgetPreview({ entries, snapshot }: WidgetPreviewProps) {
+  const Colors = useColors();
+  const styles = useStyles();
   const [expanded, setExpanded] = useState(false);
   const stageInfo = getTreeStageInfo(snapshot.totalFruits);
 
@@ -91,7 +99,7 @@ export function WidgetPreview({ entries, snapshot }: WidgetPreviewProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((Colors, Typography) => ({
   container: {
     backgroundColor: Colors.surface,
     borderRadius: Radius.lg,
@@ -121,12 +129,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   title: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: '500',
     color: Colors.textPrimary,
   },
   subtitle: {
-    fontSize: 11,
+    fontSize: 12,
     color: Colors.textSecondary,
     marginTop: 1,
   },
@@ -154,13 +162,13 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   widgetAppName: {
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '600',
     color: Colors.primaryDark,
   },
   widgetDay: {
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '600',
     color: Colors.accentCoralDark,
   },
   widgetTreeArea: {
@@ -177,8 +185,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   widgetStage: {
-    fontSize: 11,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '500',
     color: Colors.textPrimary,
     flexShrink: 1,
   },
@@ -192,8 +200,8 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primarySoft,
   },
   widgetFruitText: {
-    fontSize: 10,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '600',
     color: Colors.accentCoralDark,
   },
   widgetFruitTextDone: {
@@ -204,4 +212,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 18,
   },
-});
+}));

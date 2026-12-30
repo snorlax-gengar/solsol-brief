@@ -1,12 +1,19 @@
 import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
+import { ActivityIndicator, Text, View } from 'react-native';
+import {
+  Radius,
+  Spacing,
+  useColors,
+  makeStyles,
+} from '@/constants/theme';
 
 /**
  * 일기가 하나도 없고 iCloud에 예전 백업이 있는지 확인하는 동안 홈에 보여 준다.
  * 재설치한 사용자가 빈 나무를 보고 일기가 사라졌다고 걱정하지 않게 하기 위해서다.
  */
 export function RestoreBanner() {
+  const Colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.banner} accessibilityLiveRegion="polite">
       <ActivityIndicator size="small" color={Colors.primary} />
@@ -22,7 +29,7 @@ export function RestoreBanner() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((Colors, Typography) => ({
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -38,11 +45,11 @@ const styles = StyleSheet.create({
   },
   title: {
     ...Typography.body,
-    fontWeight: '600',
+    fontWeight: '500',
     color: Colors.primaryDark,
   },
   detail: {
     ...Typography.caption,
     color: Colors.primaryDark,
   },
-});
+}));

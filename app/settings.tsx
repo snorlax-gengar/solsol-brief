@@ -1,17 +1,22 @@
 import React from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { Platform, Pressable, ScrollView, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft } from 'lucide-react-native';
 import { AppLockCard } from '@/components/AppLockCard';
 import { BackupCard } from '@/components/BackupCard';
 import { ReminderCard } from '@/components/ReminderCard';
-import { Colors, Spacing, Typography } from '@/constants/theme';
+import { WidgetPreview } from '@/components/WidgetPreview';
+import { useDiary } from '@/context/DiaryContext';
+import { Spacing, useColors, makeStyles } from '@/constants/theme';
 import { isLockSupported } from '@/services/appLock';
 import { isReminderSupported } from '@/services/reminder';
 
 export default function SettingsScreen() {
+  const Colors = useColors();
+  const styles = useStyles();
   const router = useRouter();
+  const { entries, snapshot } = useDiary();
 
   const handleBack = () => {
     if (router.canGoBack()) {
@@ -38,6 +43,7 @@ export default function SettingsScreen() {
         {isReminderSupported && <ReminderCard />}
         {isLockSupported && <AppLockCard />}
         {Platform.OS !== 'web' && <BackupCard />}
+        <WidgetPreview entries={entries} snapshot={snapshot} />
         {!isReminderSupported && !isLockSupported && (
           <Text style={styles.unsupported}>
             알림과 앱 잠금은 휴대폰 앱에서 설정할 수 있어요.
@@ -48,7 +54,7 @@ export default function SettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((Colors, Typography) => ({
   safeArea: {
     flex: 1,
     backgroundColor: Colors.background,
@@ -75,4 +81,4 @@ const styles = StyleSheet.create({
     ...Typography.body,
     color: Colors.textSecondary,
   },
-});
+}));

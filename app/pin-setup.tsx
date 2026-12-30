@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft } from 'lucide-react-native';
 import { PinPad } from '@/components/PinPad';
-import { Colors, Spacing } from '@/constants/theme';
+import { Spacing, useColors, makeStyles } from '@/constants/theme';
 import { useDiary } from '@/context/DiaryContext';
 import { useLock } from '@/context/LockContext';
 import { usePinVerification } from '@/hooks/usePinVerification';
@@ -20,6 +20,8 @@ export default function PinSetupScreen() {
 }
 
 function PinSetupForm() {
+  const Colors = useColors();
+  const styles = useStyles();
   const router = useRouter();
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const { settings, setPin, disableLock } = useLock();
@@ -129,7 +131,7 @@ function PinSetupForm() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((Colors) => ({
   safeArea: {
     flex: 1,
     backgroundColor: Colors.background,
@@ -150,4 +152,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: Spacing.lg,
   },
-});
+}));

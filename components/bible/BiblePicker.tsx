@@ -1,8 +1,13 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, X } from 'lucide-react-native';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import {
+  Radius,
+  Spacing,
+  useColors,
+  makeStyles,
+} from '@/constants/theme';
 import {
   BIBLE_ATTRIBUTION,
   BIBLE_BOOKS,
@@ -29,6 +34,8 @@ export function BiblePicker({
   onClose,
   onSelect,
 }: BiblePickerProps) {
+  const Colors = useColors();
+  const styles = useStyles();
   const [testament, setTestament] = useState<'old' | 'new'>(
     current.book > OLD_TESTAMENT_COUNT ? 'new' : 'old',
   );
@@ -199,7 +206,7 @@ export function BiblePicker({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((Colors) => ({
   container: {
     flex: 1,
     backgroundColor: Colors.background,
@@ -219,8 +226,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
+    fontSize: 17,
+    fontWeight: '600',
     color: Colors.textPrimary,
   },
   segment: {
@@ -242,7 +249,7 @@ const styles = StyleSheet.create({
   },
   segmentText: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '500',
     color: Colors.textSecondary,
   },
   segmentTextActive: {
@@ -273,7 +280,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   cellText: {
-    fontSize: 16,
+    fontSize: 15,
     lineHeight: 20,
     color: Colors.textPrimary,
     fontWeight: '500',
@@ -283,7 +290,7 @@ const styles = StyleSheet.create({
   },
   cellTextCurrent: {
     color: Colors.textOnPrimary,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   attribution: {
     width: '100%',
@@ -292,4 +299,4 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
     textAlign: 'center',
   },
-});
+}));

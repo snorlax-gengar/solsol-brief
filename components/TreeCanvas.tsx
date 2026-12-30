@@ -2,9 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Animated,
   Pressable,
-  StyleSheet,
   Text,
   View,
+  useColorScheme,
 } from 'react-native';
 import Svg, {
   Circle,
@@ -16,8 +16,16 @@ import Svg, {
   RadialGradient,
   Stop,
 } from 'react-native-svg';
-import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
+import {
+  Radius,
+  Spacing,
+  useColors,
+  makeStyles,
+} from '@/constants/theme';
 import { DiaryEntry } from '@/services/storage';
+import { SeasonDecor } from '@/components/SeasonDecor';
+import { seasonColors } from '@/constants/seasons';
+import { getSeason } from '@/utils/season';
 import {
   FruitPosition,
   getFruitPositions,
@@ -48,6 +56,8 @@ function InteractiveFruit({
   isHighlighted,
   onPress,
 }: FruitBadgeProps) {
+  const Colors = useColors();
+  const styles = useStyles();
   const [scaleAnim] = useState(() => new Animated.Value(isHighlighted ? 0.1 : 1));
   const [pulseAnim] = useState(() => new Animated.Value(0));
 
@@ -162,7 +172,14 @@ function InteractiveFruit({
   );
 }
 
+function useSeasonColors() {
+  const base = useColors();
+  const isDark = useColorScheme() === 'dark';
+  return seasonColors(base, getSeason(), isDark);
+}
+
 function TreeStageArtwork({ stage }: { stage: TreeStage }) {
+  const Colors = useSeasonColors();
   switch (stage) {
     case 1:
       return (
@@ -376,6 +393,8 @@ export function TreeCanvas({
   highlightedEntryId,
   compact = false,
 }: TreeCanvasProps) {
+  const Colors = useSeasonColors();
+  const styles = useStyles();
   const totalFruits = entries.length;
   const stageInfo = useMemo(() => getTreeStageInfo(totalFruits), [totalFruits]);
 
@@ -417,8 +436,8 @@ export function TreeCanvas({
               <Stop offset="100%" stopColor="#8E694E" />
             </LinearGradient>
             <LinearGradient id="meadowGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-              <Stop offset="0%" stopColor="#E6EFE7" />
-              <Stop offset="100%" stopColor="#F3EFE6" />
+              <Stop offset="0%" stopColor={Colors.meadowTop} />
+              <Stop offset="100%" stopColor={Colors.meadowBottom} />
             </LinearGradient>
           </Defs>
 
@@ -452,6 +471,7 @@ export function TreeCanvas({
 
           {/* 성장 단계별 나무 */}
           <TreeStageArtwork stage={stageInfo.stage} />
+          <SeasonDecor season={getSeason()} />
 
           {/* compact 모드(위젯 미리보기)에서는 SVG 내부에 직접 열매 렌더링 */}
           {compact &&
@@ -507,26 +527,17 @@ export function TreeCanvas({
 
       {!compact && (
         <View style={styles.metaContainer}>
-          <View style={styles.stageBadgeRow}>
-            <View style={styles.stagePill}>
-              <Text style={styles.stagePillText}>
-                Lv.{stageInfo.stage} {stageInfo.name}
-              </Text>
-            </View>
-            <View style={styles.fruitCountPill}>
-              <Text style={styles.fruitCountText}>
-                열매 {totalFruits}개
-              </Text>
-            </View>
-          </View>
+          <Text style={styles.stageTitle}>
+            {stageInfo.name} · 열매 {totalFruits}개
+          </Text>
           <Text style={styles.stageDescription}>
             {totalFruits > 0
-              ? '나무의 열매를 터치하면 그날의 묵상을 볼 수 있어요'
+              ? '열매를 누르면 그날의 묵상이 보여요'
               : stageInfo.description}
           </Text>
           {stageInfo.remainingForNext > 0 && (
             <Text style={styles.nextStageHint}>
-              다음 성장 단계까지 열매 {stageInfo.remainingForNext}개 남았어요
+              다음 단계까지 {stageInfo.remainingForNext}개
             </Text>
           )}
         </View>
@@ -535,7 +546,7 @@ export function TreeCanvas({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((Colors, Typography) => ({
   wrapper: {
     alignItems: 'center',
     width: '100%',
@@ -551,7 +562,7 @@ const styles = StyleSheet.create({
     position: 'relative',
     overflow: 'hidden',
     borderRadius: Radius.lg,
-    backgroundColor: '#FBF8F1',
+    backgroundColor: Colors.canvas,
   },
   canvasBoxCompact: {
     maxWidth: undefined,
@@ -600,30 +611,10 @@ const styles = StyleSheet.create({
     marginTop: Spacing.md,
     gap: 5,
   },
-  stageBadgeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-  },
-  stagePill: {
-    backgroundColor: Colors.primarySoft,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: Radius.full,
-  },
-  stagePillText: {
-    ...Typography.badge,
-    color: Colors.primaryDark,
-  },
-  fruitCountPill: {
-    backgroundColor: Colors.accentCoralSoft,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: Radius.full,
-  },
-  fruitCountText: {
-    ...Typography.badge,
-    color: Colors.accentCoralDark,
+  stageTitle: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: Colors.textPrimary,
   },
   stageDescription: {
     ...Typography.caption,
@@ -632,8 +623,8 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   nextStageHint: {
-    fontSize: 11,
+    fontSize: 12,
     color: Colors.primary,
     fontWeight: '500',
   },
-});
+}));

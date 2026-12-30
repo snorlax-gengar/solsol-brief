@@ -2,7 +2,7 @@ import React from 'react';
 import { BackHandler, Modal, Platform, StyleSheet, View } from 'react-native';
 import { FullWindowOverlay } from 'react-native-screens';
 import { LockScreen } from '@/components/LockScreen';
-import { Colors } from '@/constants/theme';
+import { makeStyles } from '@/constants/theme';
 import { useLock } from '@/context/LockContext';
 
 /**
@@ -11,6 +11,7 @@ import { useLock } from '@/context/LockContext';
  * iOS는 창 전체 오버레이, Android는 가장 위에 뜨는 Modal을 사용한다.
  */
 export function LockOverlay() {
+  const styles = useStyles();
   const { status, isObscured } = useLock();
 
   if (status === 'loading') {
@@ -41,9 +42,9 @@ export function LockOverlay() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((Colors) => ({
   cover: {
     ...StyleSheet.absoluteFill,
     backgroundColor: Colors.background,
   },
-});
+}));

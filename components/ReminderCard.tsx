@@ -3,13 +3,17 @@ import {
   AppState,
   Linking,
   Pressable,
-  StyleSheet,
   Switch,
   Text,
   View,
 } from 'react-native';
 import { Minus, Plus } from 'lucide-react-native';
-import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
+import {
+  Radius,
+  Spacing,
+  useColors,
+  makeStyles,
+} from '@/constants/theme';
 import { useDiary } from '@/context/DiaryContext';
 import { useLock } from '@/context/LockContext';
 import {
@@ -39,6 +43,8 @@ function StepButton({
   icon: typeof Minus;
   onPress: () => void;
 }) {
+  const Colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       onPress={onPress}
@@ -52,6 +58,8 @@ function StepButton({
 }
 
 export function ReminderCard() {
+  const Colors = useColors();
+  const styles = useStyles();
   const { showToast } = useDiary();
   const { runWithSystemPrompt } = useLock();
   const [settings, setSettings] = useState<ReminderSettings>(DEFAULT_REMINDER);
@@ -200,7 +208,7 @@ export function ReminderCard() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((Colors, Typography) => ({
   card: {
     backgroundColor: Colors.surface,
     borderRadius: Radius.lg,
@@ -233,7 +241,7 @@ const styles = StyleSheet.create({
   },
   time: {
     ...Typography.heroTitle,
-    fontSize: 28,
+    fontSize: 26,
     lineHeight: 36,
     color: Colors.primaryDark,
   },
@@ -271,4 +279,4 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.75,
   },
-});
+}));

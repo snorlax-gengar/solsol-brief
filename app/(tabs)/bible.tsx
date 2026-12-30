@@ -5,9 +5,9 @@ import {
   NativeScrollEvent,
   NativeSyntheticEvent,
   Pressable,
-  StyleSheet,
   Text,
   View,
+  useColorScheme,
   useWindowDimensions,
 } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -20,16 +20,25 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  Eraser,
   PenLine,
   X,
 } from 'lucide-react-native';
-import { Colors, Radius, Shadows, Spacing } from '@/constants/theme';
+import {
+  Radius,
+  Shadows,
+  Spacing,
+  useColors,
+  makeStyles,
+} from '@/constants/theme';
 import { useDiary } from '@/context/DiaryContext';
 import { getKSTDateString } from '@/utils/date';
 import { ChapterPage } from '@/components/bible/ChapterPage';
 import { BiblePicker } from '@/components/bible/BiblePicker';
+import { ChapterStrip } from '@/components/bible/ChapterStrip';
 import {
   ALL_CHAPTERS,
+  BIBLE_BOOKS,
   BIBLE_FONT_SIZES,
   ChapterRef,
   chapterIndexOf,
@@ -39,6 +48,16 @@ import {
   saveBibleFontSize,
   saveBiblePosition,
 } from '@/services/bible';
+import {
+  applyHighlight,
+  HIGHLIGHT_COLOR_KEYS,
+  HIGHLIGHT_COLORS,
+  HighlightColor,
+  HighlightMap,
+  highlightKey,
+  loadHighlights,
+  saveHighlights,
+} from '@/services/bibleHighlights';
 
 interface Selection {
   index: number;
@@ -48,6 +67,9 @@ interface Selection {
 const NO_SELECTION: number[] = [];
 
 export default function BibleScreen() {
+  const Colors = useColors();
+  const styles = useStyles();
+  const fillKey = useColorScheme() === 'dark' ? 'darkFill' : 'fill';
   const router = useRouter();
   const { width } = useWindowDimensions();
   const { entries, showToast } = useDiary();
@@ -59,9 +81,13 @@ export default function BibleScreen() {
   const [fontSize, setFontSize] = useState<number>(17);
   const [pickerVisible, setPickerVisible] = useState(false);
   const [selection, setSelection] = useState<Selection | null>(null);
+  const [highlights, setHighlights] = useState<HighlightMap>({});
 
   useEffect(() => {
     let cancelled = false;
+    loadHighlights().then((map) => {
+      if (!cancelled) setHighlights(map);
+    });
     loadBibleSettings().then((settings) => {
       if (cancelled) return;
       const start = chapterIndexOf(settings.position);
@@ -85,6 +111,27 @@ export default function BibleScreen() {
     setSelection(null);
     saveBiblePosition(ALL_CHAPTERS[clamped]);
   }, []);
+
+  const goToBook = useCallback(
+    (bookNumber: number) => {
+      if (bookNumber < 1 || bookNumber > BIBLE_BOOKS.length) return;
+      goTo(chapterIndexOf({ book: bookNumber, chapter: 1 }), false);
+    },
+    [goTo],
+  );
+
+  const handleHighlight = (color: HighlightColor | null) => {
+    if (!selection) return;
+    const next = applyHighlight(
+      highlights,
+      ALL_CHAPTERS[selection.index],
+      selection.verses,
+      color,
+    );
+    setHighlights(next);
+    saveHighlights(next);
+    setSelection(null);
+  };
 
   const handleNavigate = useCallback(
     (nextIndex: number) => goTo(nextIndex, true),
@@ -119,6 +166,7 @@ export default function BibleScreen() {
     const pos = BIBLE_FONT_SIZES.indexOf(
       fontSize as (typeof BIBLE_FONT_SIZES)[number],
     );
+    if (pos < 0) return;
     const next =
       BIBLE_FONT_SIZES[
         Math.min(Math.max(0, pos + dir), BIBLE_FONT_SIZES.length - 1)
@@ -171,11 +219,12 @@ export default function BibleScreen() {
             : NO_SELECTION
         }
         onToggleVerse={handleToggleVerse}
-        bottomInset={selection ? 130 : 0}
+        bottomInset={selection ? 200 : 0}
         onNavigate={handleNavigate}
+        highlights={highlights}
       />
     ),
-    [width, fontSize, selection, handleToggleVerse, handleNavigate],
+    [width, fontSize, selection, handleToggleVerse, handleNavigate, highlights],
   );
 
   const getItemLayout = useCallback(
@@ -187,73 +236,100 @@ export default function BibleScreen() {
     [width],
   );
 
-  const unit = book.code === 'PSA' ? '편' : '장';
+  const bookChapterStart = chapterIndexOf({ book: current.book, chapter: 1 });
+  const fontPos = BIBLE_FONT_SIZES.indexOf(
+    fontSize as (typeof BIBLE_FONT_SIZES)[number],
+  );
+  const canShrink = fontPos > 0;
+  const canGrow = fontPos < BIBLE_FONT_SIZES.length - 1;
+  const selectedColors = selection
+    ? selection.verses.map(
+        (v) => highlights[highlightKey(ALL_CHAPTERS[selection.index], v)],
+      )
+    : [];
+  const hasHighlight = selectedColors.some(Boolean);
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}>
+      {/* 1줄: 권 이동 + 글자 크기 */}
+      <View style={styles.bookRow}>
         <Pressable
-          onPress={() => goTo(index - 1, true)}
-          disabled={index === 0}
+          onPress={() => goToBook(current.book - 1)}
+          disabled={current.book === 1}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel="이전 장"
-          style={[styles.arrowButton, index === 0 && styles.disabled]}
+          accessibilityLabel="이전 권"
+          style={[styles.arrowButton, current.book === 1 && styles.hidden]}
         >
-          <ChevronLeft size={22} color={Colors.primary} />
+          <ChevronLeft size={20} color={Colors.primary} />
         </Pressable>
 
         <Pressable
           onPress={() => setPickerVisible(true)}
           accessibilityRole="button"
-          accessibilityLabel={`${book.name} ${current.chapter}${unit}, 다른 장 고르기`}
-          style={({ pressed }) => [
-            styles.titleButton,
-            pressed && styles.pressed,
-          ]}
+          accessibilityLabel={`${book.name}, 다른 권 고르기`}
+          style={({ pressed }) => [styles.bookButton, pressed && styles.pressed]}
         >
-          <Text style={styles.titleText} numberOfLines={1}>
-            {book.name} {current.chapter}
-            {unit}
+          <Text style={styles.bookText} numberOfLines={1}>
+            {book.name}
           </Text>
           <ChevronDown size={18} color={Colors.textSecondary} />
         </Pressable>
 
         <Pressable
-          onPress={() => goTo(index + 1, true)}
-          disabled={index === ALL_CHAPTERS.length - 1}
+          onPress={() => goToBook(current.book + 1)}
+          disabled={current.book === BIBLE_BOOKS.length}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel="다음 장"
+          accessibilityLabel="다음 권"
           style={[
             styles.arrowButton,
-            index === ALL_CHAPTERS.length - 1 && styles.disabled,
+            current.book === BIBLE_BOOKS.length && styles.hidden,
           ]}
         >
-          <ChevronRight size={22} color={Colors.primary} />
+          <ChevronRight size={20} color={Colors.primary} />
         </Pressable>
 
+        <View style={styles.spacer} />
+
+        {/* 최소·최대에 닿으면 버튼을 숨긴다 (자리는 유지해 흔들리지 않게) */}
         <View style={styles.fontButtons}>
-          <Pressable
-            onPress={() => changeFontSize(-1)}
-            hitSlop={6}
-            accessibilityRole="button"
-            accessibilityLabel="글자 작게"
-            style={styles.iconButton}
-          >
-            <AArrowDown size={20} color={Colors.textSecondary} />
-          </Pressable>
-          <Pressable
-            onPress={() => changeFontSize(1)}
-            hitSlop={6}
-            accessibilityRole="button"
-            accessibilityLabel="글자 크게"
-            style={styles.iconButton}
-          >
-            <AArrowUp size={20} color={Colors.textSecondary} />
-          </Pressable>
+          {canShrink ? (
+            <Pressable
+              onPress={() => changeFontSize(-1)}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel="글자 작게"
+              style={styles.iconButton}
+            >
+              <AArrowDown size={20} color={Colors.textSecondary} />
+            </Pressable>
+          ) : (
+            <View style={styles.iconButton} />
+          )}
+          {canGrow ? (
+            <Pressable
+              onPress={() => changeFontSize(1)}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel="글자 크게"
+              style={styles.iconButton}
+            >
+              <AArrowUp size={20} color={Colors.textSecondary} />
+            </Pressable>
+          ) : (
+            <View style={styles.iconButton} />
+          )}
         </View>
       </View>
+
+      {/* 2줄: 이 권의 장 목록 */}
+      <ChapterStrip
+        count={book.chapters.length}
+        current={current.chapter}
+        unit={book.code === 'PSA' ? '편' : '장'}
+        onSelect={(chapter) => goTo(bookChapterStart + chapter - 1, false)}
+      />
 
       {ready ? (
         <FlatList
@@ -280,9 +356,67 @@ export default function BibleScreen() {
 
       {passage && (
         <View style={styles.actionBar}>
-          <Text style={styles.actionRef} numberOfLines={1}>
-            {passage.reference}
-          </Text>
+          <View style={styles.actionHeader}>
+            <Text style={styles.actionRef} numberOfLines={1}>
+              {passage.reference}
+            </Text>
+            <Pressable
+              onPress={() => setSelection(null)}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="선택 해제"
+            >
+              <X size={18} color={Colors.textSecondary} />
+            </Pressable>
+          </View>
+
+          <View style={styles.colorRow}>
+            {HIGHLIGHT_COLOR_KEYS.map((key) => {
+              const active =
+                selectedColors.length > 0 &&
+                selectedColors.every((c) => c === key);
+              return (
+                <Pressable
+                  key={key}
+                  onPress={() => handleHighlight(key)}
+                  hitSlop={4}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${HIGHLIGHT_COLORS[key].label} 형광펜`}
+                  accessibilityState={{ selected: active }}
+                  style={[
+                    styles.colorDot,
+                    { backgroundColor: HIGHLIGHT_COLORS[key][fillKey] },
+                    active && {
+                      borderColor: HIGHLIGHT_COLORS[key].dot,
+                      borderWidth: 3,
+                    },
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.colorDotInner,
+                      { backgroundColor: HIGHLIGHT_COLORS[key].dot },
+                    ]}
+                  />
+                </Pressable>
+              );
+            })}
+            {hasHighlight && (
+              <Pressable
+                onPress={() => handleHighlight(null)}
+                accessibilityRole="button"
+                accessibilityLabel="형광펜 지우기"
+                style={({ pressed }) => [
+                  styles.eraseButton,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Eraser size={16} color={Colors.textSecondary} />
+                <Text style={styles.eraseText}>지우기</Text>
+              </Pressable>
+            )}
+          </View>
+
           <View style={styles.actionRow}>
             <Pressable
               onPress={handleWriteDiary}
@@ -306,17 +440,6 @@ export default function BibleScreen() {
             >
               <Copy size={18} color={Colors.primary} />
             </Pressable>
-            <Pressable
-              onPress={() => setSelection(null)}
-              accessibilityRole="button"
-              accessibilityLabel="선택 해제"
-              style={({ pressed }) => [
-                styles.secondaryAction,
-                pressed && styles.pressed,
-              ]}
-            >
-              <X size={18} color={Colors.textSecondary} />
-            </Pressable>
           </View>
         </View>
       )}
@@ -334,19 +457,79 @@ export default function BibleScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((Colors) => ({
   container: {
     flex: 1,
     backgroundColor: Colors.background,
   },
-  header: {
+  bookRow: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: Spacing.sm,
     paddingTop: Spacing.sm,
-    paddingBottom: Spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.borderSubtle,
+    paddingBottom: 4,
+  },
+  bookButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    height: 40,
+    paddingHorizontal: 10,
+    borderRadius: Radius.md,
+    flexShrink: 1,
+  },
+  bookText: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+    flexShrink: 1,
+  },
+  spacer: {
+    flex: 1,
+  },
+  hidden: {
+    opacity: 0,
+  },
+  actionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: Spacing.sm,
+  },
+  colorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: Spacing.md,
+  },
+  colorDot: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  colorDotInner: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+  },
+  eraseButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginLeft: 'auto',
+    height: 36,
+    paddingHorizontal: 12,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.surfaceSubtle,
+  },
+  eraseText: {
+    fontSize: 13,
+    fontWeight: '500',
+    color: Colors.textSecondary,
   },
   iconButton: {
     width: 40,
@@ -362,24 +545,6 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
     backgroundColor: Colors.primarySoft,
     marginHorizontal: 2,
-  },
-  disabled: {
-    opacity: 0.3,
-  },
-  titleButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    height: 40,
-    borderRadius: Radius.md,
-  },
-  titleText: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    flexShrink: 1,
   },
   fontButtons: {
     flexDirection: 'row',
@@ -405,10 +570,10 @@ const styles = StyleSheet.create({
     ...Shadows.floating,
   },
   actionRef: {
+    flex: 1,
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
     color: Colors.textSecondary,
-    marginBottom: Spacing.sm,
   },
   actionRow: {
     flexDirection: 'row',
@@ -427,7 +592,7 @@ const styles = StyleSheet.create({
   },
   primaryActionText: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '600',
     color: Colors.textOnPrimary,
   },
   secondaryAction: {
@@ -438,4 +603,4 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     backgroundColor: Colors.primarySoft,
   },
-});
+}));

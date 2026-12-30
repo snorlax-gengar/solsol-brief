@@ -1,7 +1,12 @@
 import React, { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Delete, Fingerprint } from 'lucide-react-native';
-import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
+import {
+  Radius,
+  Spacing,
+  useColors,
+  makeStyles,
+} from '@/constants/theme';
 
 interface PinPadProps {
   /** 입력받을 자릿수 */
@@ -29,6 +34,8 @@ export function PinPad({
   onComplete,
   onBiometricPress,
 }: PinPadProps) {
+  const Colors = useColors();
+  const styles = useStyles();
   // 빠르게 연속으로 눌러도 숫자가 빠지지 않도록 최신 값을 ref에도 둔다.
   const pinRef = useRef('');
   const isSubmitting = useRef(false);
@@ -132,7 +139,7 @@ export function PinPad({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((Colors, Typography) => ({
   container: {
     alignItems: 'center',
     gap: Spacing.md,
@@ -191,4 +198,4 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     color: Colors.textPrimary,
   },
-});
+}));

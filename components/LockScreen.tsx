@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PinPad } from '@/components/PinPad';
-import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
+import { Radius, Spacing, makeStyles } from '@/constants/theme';
 import { useDiary } from '@/context/DiaryContext';
 import { useLock } from '@/context/LockContext';
 import { usePinVerification } from '@/hooks/usePinVerification';
@@ -12,6 +12,7 @@ import {
 } from '@/services/appLock';
 
 export function LockScreen() {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { settings, unlock, disableLock } = useLock();
   const { showToast } = useDiary();
@@ -136,7 +137,7 @@ export function LockScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((Colors, Typography) => ({
   container: {
     flex: 1,
     backgroundColor: Colors.background,
@@ -174,7 +175,7 @@ const styles = StyleSheet.create({
   recoveryButtonText: {
     color: Colors.textOnPrimary,
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   pressed: {
     opacity: 0.85,
@@ -186,6 +187,6 @@ const styles = StyleSheet.create({
   },
   switchText: {
     ...Typography.bodySecondary,
-    fontWeight: '600',
+    fontWeight: '500',
   },
-});
+}));

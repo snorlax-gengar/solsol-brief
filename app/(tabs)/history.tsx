@@ -4,29 +4,33 @@ import {
   FlatList,
   Platform,
   Pressable,
-  StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
-  BookOpen,
-  Calendar,
-  ChevronRight,
   Flame,
   PenLine,
   RotateCcw,
   Sparkles,
   Trees,
 } from 'lucide-react-native';
-import { Colors, Radius, Shadows, Spacing, Typography } from '@/constants/theme';
+import {
+  Radius,
+  Shadows,
+  Spacing,
+  useColors,
+  makeStyles,
+} from '@/constants/theme';
 import { useDiary } from '@/context/DiaryContext';
 import { DiaryEntry } from '@/services/storage';
 import { calculateStreak, formatKoreanDate, getKSTDateString } from '@/utils/date';
 import { getTreeStageInfo } from '@/utils/tree';
 
 export default function HistoryScreen() {
+  const Colors = useColors();
+  const styles = useStyles();
   const router = useRouter();
   const { entries, snapshot, seedSamples, resetAll } = useDiary();
 
@@ -76,32 +80,40 @@ export default function HistoryScreen() {
     );
   };
 
-  const renderItem = ({ item }: { item: DiaryEntry }) => (
-    <Pressable
-      onPress={() => handleOpenEntry(item)}
-      style={({ pressed }) => [styles.entryCard, pressed && styles.cardPressed]}
-    >
-      <View style={styles.entryHeader}>
-        <View style={styles.entryDateRow}>
-          <View style={styles.fruitIndicator} />
-          <Calendar size={14} color={Colors.primary} />
-          <Text style={styles.entryDate}>{formatKoreanDate(item.date)}</Text>
-        </View>
-        <ChevronRight size={17} color={Colors.textMuted} />
-      </View>
+  // 최신순 목록에서 달이 바뀌는 첫 카드 위에 '2026년 12월'을 붙인다 (표시만)
+  const renderItem = ({ item, index }: { item: DiaryEntry; index: number }) => {
+    const month = item.date.slice(0, 7);
+    const startsMonth =
+      index === 0 || entries[index - 1].date.slice(0, 7) !== month;
+    const [year, monthNumber] = month.split('-').map(Number);
+    const dayLabel = formatKoreanDate(item.date).replace(/^.*?월 /, '');
 
-      <View style={styles.verseBadge}>
-        <BookOpen size={13} color={Colors.primaryDark} />
-        <Text style={styles.verseSummary} numberOfLines={1}>
-          {item.verse}
-        </Text>
+    return (
+      <View style={styles.entryBlock}>
+        {startsMonth && (
+          <Text style={styles.monthLabel}>
+            {year}년 {monthNumber}월
+          </Text>
+        )}
+        <Pressable
+          onPress={() => handleOpenEntry(item)}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.entryCard,
+            pressed && styles.cardPressed,
+          ]}
+        >
+          <Text style={styles.entryDate}>{dayLabel}</Text>
+          <Text style={styles.entryPreview} numberOfLines={2}>
+            {item.content}
+          </Text>
+          <Text style={styles.verseSummary} numberOfLines={1}>
+            {item.verse}
+          </Text>
+        </Pressable>
       </View>
-
-      <Text style={styles.entryPreview} numberOfLines={2}>
-        {item.content}
-      </Text>
-    </Pressable>
-  );
+    );
+  };
 
   const ListHeader = (
     <View style={styles.headerSection}>
@@ -132,10 +144,10 @@ export default function HistoryScreen() {
           <View style={[styles.statIcon, { backgroundColor: Colors.primarySoft }]}>
             <Trees size={16} color={Colors.primaryDark} />
           </View>
-          <Text style={styles.statValue}>Lv.{stageInfo.stage}</Text>
-          <Text style={styles.statLabel} numberOfLines={1}>
+          <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
             {stageInfo.name}
           </Text>
+          <Text style={styles.statLabel}>나무 단계</Text>
         </View>
       </View>
     </View>
@@ -210,7 +222,7 @@ export default function HistoryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((Colors, Typography) => ({
   safeArea: {
     flex: 1,
     backgroundColor: Colors.background,
@@ -257,13 +269,23 @@ const styles = StyleSheet.create({
   },
   statValue: {
     fontSize: 17,
-    fontWeight: '700',
+    lineHeight: 24,
+    fontWeight: '600',
     color: Colors.textPrimary,
   },
   statLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '500',
     color: Colors.textSecondary,
+  },
+  entryBlock: {
+    gap: Spacing.sm,
+  },
+  monthLabel: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: Colors.textSecondary,
+    marginTop: Spacing.sm,
   },
   entryCard: {
     backgroundColor: Colors.surface,
@@ -277,41 +299,16 @@ const styles = StyleSheet.create({
   cardPressed: {
     opacity: 0.85,
   },
-  entryHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  entryDateRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  fruitIndicator: {
-    width: 8,
-    height: 8,
-    borderRadius: Radius.full,
-    backgroundColor: Colors.accentCoral,
-  },
   entryDate: {
-    fontSize: 14,
-    fontWeight: '700',
+    fontSize: 15,
+    fontWeight: '600',
     color: Colors.textPrimary,
-  },
-  verseBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: Colors.surfaceWarm,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: Radius.sm,
+    marginBottom: 6,
   },
   verseSummary: {
-    flex: 1,
     fontSize: 13,
-    fontWeight: '500',
-    color: Colors.primaryDark,
+    color: Colors.primary,
+    marginTop: 8,
   },
   entryPreview: {
     ...Typography.bodySecondary,
@@ -346,8 +343,8 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
   },
   emptyBtnText: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: '500',
     color: Colors.textOnPrimary,
   },
   devToolsCard: {
@@ -360,8 +357,8 @@ const styles = StyleSheet.create({
     gap: Spacing.sm + 2,
   },
   devToolsLabel: {
-    fontSize: 11,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '500',
     color: Colors.textSecondary,
     textAlign: 'center',
   },
@@ -381,7 +378,7 @@ const styles = StyleSheet.create({
   },
   devSeedText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
     color: Colors.primaryDark,
   },
   devResetBtn: {
@@ -396,7 +393,7 @@ const styles = StyleSheet.create({
   },
   devResetText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
     color: Colors.danger,
   },
-});
+}));

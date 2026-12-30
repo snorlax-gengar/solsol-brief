@@ -1,13 +1,20 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { RotateCcw } from 'lucide-react-native';
-import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
+import {
+  Radius,
+  Spacing,
+  useColors,
+  makeStyles,
+} from '@/constants/theme';
 
 interface LoadErrorCardProps {
   onRetry: () => void;
 }
 
 export function LoadErrorCard({ onRetry }: LoadErrorCardProps) {
+  const Colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.container}>
       <Text style={styles.title}>기록을 불러오지 못했어요</Text>
@@ -27,7 +34,7 @@ export function LoadErrorCard({ onRetry }: LoadErrorCardProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((Colors, Typography) => ({
   container: {
     alignItems: 'center',
     gap: Spacing.sm,
@@ -54,10 +61,10 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: Colors.textOnPrimary,
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: '500',
   },
   pressed: {
     opacity: 0.85,
   },
-});
+}));

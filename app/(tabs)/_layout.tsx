@@ -1,9 +1,10 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
 import { BookMarked, BookOpen, Sprout } from 'lucide-react-native';
-import { Colors } from '@/constants/theme';
+import { useColors } from '@/constants/theme';
 
 export default function TabLayout() {
+  const Colors = useColors();
   return (
     <Tabs
       screenOptions={{
@@ -20,7 +21,7 @@ export default function TabLayout() {
         },
         tabBarLabelStyle: {
           fontSize: 12,
-          fontWeight: '600',
+          fontWeight: '500',
         },
       }}
     >

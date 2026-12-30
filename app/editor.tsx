@@ -5,7 +5,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -23,7 +22,14 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react-native';
-import { Colors, Radius, Shadows, Spacing, Typography } from '@/constants/theme';
+import {
+  Radius,
+  Shadows,
+  Spacing,
+  VERSE_FONT,
+  useColors,
+  makeStyles,
+} from '@/constants/theme';
 import { formatVerse, getRandomVerse } from '@/constants/verses';
 import { LoadErrorCard } from '@/components/LoadErrorCard';
 import { useDiary } from '@/context/DiaryContext';
@@ -44,6 +50,8 @@ interface EditorFormProps {
  * 목록을 모두 불러온 뒤에만 폼을 보여준다.
  */
 export default function EditorScreen() {
+  const Colors = useColors();
+  const styles = useStyles();
   const router = useRouter();
   const params = useLocalSearchParams<{
     id?: string;
@@ -116,6 +124,8 @@ function EditorForm({
   presetVerse,
   onClose,
 }: EditorFormProps) {
+  const Colors = useColors();
+  const styles = useStyles();
   const { saveEntry, removeEntry } = useDiary();
   const insets = useSafeAreaInsets();
   const keyboardHeight = useKeyboardHeight();
@@ -315,7 +325,7 @@ function EditorForm({
                 setVerse(text);
                 if (errorMessage) setErrorMessage(null);
               }}
-              placeholder="예: 시편 23:1 - 여호와는 나의 목자시니 내게 부족함이 없으리로다."
+              placeholder="예: 시편 23:1 - 여호와는 나의 목자시니 내가 부족함이 없으리로다"
               placeholderTextColor={Colors.textMuted}
               multiline
               textAlignVertical="top"
@@ -384,7 +394,7 @@ function EditorForm({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((Colors, Typography) => ({
   safeArea: {
     flex: 1,
     backgroundColor: Colors.background,
@@ -468,7 +478,7 @@ const styles = StyleSheet.create({
   },
   dateText: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '500',
     color: Colors.textPrimary,
   },
   modeBadge: {
@@ -483,8 +493,8 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primarySoft,
   },
   modeBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '600',
   },
   modeBadgeTextNew: {
     color: Colors.accentCoralDark,
@@ -498,7 +508,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
     paddingVertical: 11,
     borderWidth: 1,
-    borderColor: '#F3C8C5',
+    borderColor: Colors.errorBorder,
   },
   errorText: {
     fontSize: 13,
@@ -507,13 +517,7 @@ const styles = StyleSheet.create({
     color: Colors.danger,
   },
   sectionCard: {
-    backgroundColor: Colors.surface,
-    borderRadius: Radius.lg,
-    padding: Spacing.md + 2,
-    borderWidth: 1,
-    borderColor: Colors.borderSubtle,
-    gap: Spacing.sm + 2,
-    ...Shadows.card,
+    gap: Spacing.xs,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -527,8 +531,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   sectionTitle: {
-    fontSize: 14,
-    fontWeight: '700',
+    fontSize: 15,
+    fontWeight: '600',
     color: Colors.textPrimary,
   },
   randomBtn: {
@@ -542,15 +546,18 @@ const styles = StyleSheet.create({
   },
   randomBtnText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
     color: Colors.primaryDark,
   },
   verseInput: {
+    borderWidth: 1,
+    borderColor: Colors.borderSubtle,
+    fontFamily: VERSE_FONT,
     backgroundColor: Colors.surfaceWarm,
     borderRadius: Radius.md,
     padding: Spacing.md,
     minHeight: 84,
-    fontSize: 14,
+    fontSize: 15,
     lineHeight: 22,
     color: Colors.textPrimary,
   },
@@ -558,7 +565,9 @@ const styles = StyleSheet.create({
     ...Typography.caption,
   },
   contentInput: {
-    backgroundColor: Colors.background,
+    borderWidth: 1,
+    borderColor: Colors.borderSubtle,
+    backgroundColor: Colors.surface,
     borderRadius: Radius.md,
     padding: Spacing.md,
     minHeight: 190,
@@ -586,8 +595,8 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.dangerSoft,
   },
   footerDeleteText: {
-    fontSize: 14,
-    fontWeight: '700',
+    fontSize: 15,
+    fontWeight: '600',
     color: Colors.danger,
   },
   saveButton: {
@@ -606,10 +615,10 @@ const styles = StyleSheet.create({
   },
   saveButtonText: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '600',
     color: Colors.textOnPrimary,
   },
   pressed: {
     opacity: 0.84,
   },
-});
+}));

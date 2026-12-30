@@ -5,14 +5,19 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CheckCircle2, Edit3, PenLine, Settings, Sparkles } from 'lucide-react-native';
-import { Colors, Radius, Shadows, Spacing, Typography } from '@/constants/theme';
+import {
+  Radius,
+  Shadows,
+  Spacing,
+  useColors,
+  makeStyles,
+} from '@/constants/theme';
 import { BibleVerse, formatVerse, getRandomVerse } from '@/constants/verses';
 import { useDiary } from '@/context/DiaryContext';
 import { DiaryEntry } from '@/services/storage';
@@ -22,9 +27,10 @@ import { VerseCard } from '@/components/VerseCard';
 import { DiaryPreviewModal } from '@/components/DiaryPreviewModal';
 import { LoadErrorCard } from '@/components/LoadErrorCard';
 import { RestoreBanner } from '@/components/RestoreBanner';
-import { WidgetPreview } from '@/components/WidgetPreview';
 
 export default function HomeScreen() {
+  const Colors = useColors();
+  const styles = useStyles();
   const router = useRouter();
   const {
     entries,
@@ -133,18 +139,22 @@ export default function HomeScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* 상단 상태 바 */}
+        {/* 상단: 이름과 설정, 그 아래 오늘 상태 */}
         <View style={styles.topBar}>
-          <View>
-            <Text style={styles.brandSub}>나의 신앙일기</Text>
-            <View style={styles.titleRow}>
+          <View style={styles.titleRow}>
+            <View>
+              <Text style={styles.brandSub}>나의 신앙일기</Text>
               <Text style={styles.brandTitle}>솔솔믿음</Text>
-              <View style={styles.dayPill}>
-                <Text style={styles.dayPillText}>
-                  성장일기 D+{snapshot.daysSinceStart}일
-                </Text>
-              </View>
             </View>
+            <Pressable
+              onPress={() => router.push('/settings')}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="설정"
+              style={styles.settingsButton}
+            >
+              <Settings size={22} color={Colors.textSecondary} />
+            </Pressable>
           </View>
 
           <View style={styles.statusRow}>
@@ -168,14 +178,9 @@ export default function HomeScreen() {
                 </>
               )}
             </View>
-            <Pressable
-              onPress={() => router.push('/settings')}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel="설정"
-            >
-              <Settings size={20} color={Colors.textSecondary} />
-            </Pressable>
+            <Text style={styles.dayText}>
+              함께한 지 {snapshot.daysSinceStart}일
+            </Text>
           </View>
         </View>
 
@@ -205,9 +210,6 @@ export default function HomeScreen() {
           onRefresh={handleRefreshVerse}
           onWriteWithVerse={handleWriteWithVerse}
         />
-
-        {/* Phase 2 위젯 미리보기 */}
-        <WidgetPreview entries={entries} snapshot={snapshot} />
       </ScrollView>
 
       {/* 하단 고정 메인 액션 버튼 */}
@@ -248,7 +250,7 @@ export default function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((Colors, Typography) => ({
   safeArea: {
     flex: 1,
     backgroundColor: Colors.background,
@@ -259,7 +261,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.md,
-    paddingBottom: 108,
+    paddingBottom: Spacing.lg,
     gap: Spacing.md + 2,
   },
   topBar: {
@@ -267,7 +269,7 @@ const styles = StyleSheet.create({
   },
   brandSub: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
     color: Colors.primary,
     marginBottom: 2,
   },
@@ -275,23 +277,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: Spacing.sm,
   },
   brandTitle: {
     ...Typography.heroTitle,
   },
-  dayPill: {
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: Radius.full,
+  settingsButton: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  dayPillText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: Colors.textPrimary,
+  dayText: {
+    fontSize: 13,
+    color: Colors.textSecondary,
   },
   statusRow: {
     flexDirection: 'row',
@@ -315,12 +313,12 @@ const styles = StyleSheet.create({
   },
   statusTextDone: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
     color: Colors.primaryDark,
   },
   statusTextPending: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
     color: Colors.accentCoralDark,
   },
   treeCard: {
@@ -341,10 +339,9 @@ const styles = StyleSheet.create({
     ...Typography.caption,
   },
   bottomActionWrap: {
-    position: 'absolute',
-    left: Spacing.lg,
-    right: Spacing.lg,
-    bottom: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.sm,
+    paddingBottom: Spacing.sm + 2,
   },
   mainButton: {
     flexDirection: 'row',
@@ -366,13 +363,13 @@ const styles = StyleSheet.create({
     transform: [{ scale: 0.99 }],
   },
   mainButtonText: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 15,
+    fontWeight: '600',
     color: Colors.textOnPrimary,
   },
   mainButtonSecondaryText: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 15,
+    fontWeight: '600',
     color: Colors.primaryDark,
   },
-});
+}));
