@@ -6,6 +6,7 @@ import { useFonts } from 'expo-font';
 import * as SystemUI from 'expo-system-ui';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Sparkles } from 'lucide-react-native';
+import { removeExportedFiles } from '@/services/backupFile';
 import { LockOverlay } from '@/components/LockOverlay';
 import { DiaryProvider, useDiary } from '@/context/DiaryContext';
 import { LockProvider } from '@/context/LockContext';
@@ -55,6 +56,8 @@ function AppRoot() {
     void SystemUI.setBackgroundColorAsync(Colors.background);
   }, [Colors.background]);
   useReminderNavigation();
+  // 지난번에 남은 내보내기 파일(암호화 안 된 일기)을 지운다.
+  useEffect(() => removeExportedFiles(), []);
 
   return (
     <SafeAreaProvider>
@@ -78,6 +81,7 @@ function AppRoot() {
             />
             <Stack.Screen name="settings" />
             <Stack.Screen name="pin-setup" />
+            <Stack.Screen name="privacy" />
           </Stack>
           <ToastOverlay />
           <LockOverlay />

@@ -44,7 +44,7 @@ export function VerseCard({
           ]}
         >
           <RefreshCw size={15} color={Colors.textSecondary} />
-          <Text style={styles.refreshText}>새로고침</Text>
+          <Text style={styles.refreshText}>다른 말씀</Text>
         </Pressable>
       </View>
 

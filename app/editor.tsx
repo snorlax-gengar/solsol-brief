@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -9,7 +9,12 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import {
+  useLocalSearchParams,
+  useNavigation,
+  usePreventRemove,
+  useRouter,
+} from 'expo-router';
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -32,14 +37,19 @@ import {
 } from '@/constants/theme';
 import { formatVerse, getRandomVerse } from '@/constants/verses';
 import { LoadErrorCard } from '@/components/LoadErrorCard';
+import { FRUIT_WORDS } from '@/components/FruitShape';
 import { useDiary } from '@/context/DiaryContext';
 import { useKeyboardHeight } from '@/hooks/useKeyboardHeight';
+import { Draft, loadDraft, saveDraft } from '@/services/draft';
 import { DiaryEntry } from '@/services/storage';
+import { getSeason } from '@/utils/season';
 import { formatKoreanDate, getKSTDateString } from '@/utils/date';
+import { isValidDateString } from '@/utils/validDate';
 
 interface EditorFormProps {
   existingEntry: DiaryEntry | null;
   targetDate: string;
+  draft: Draft | null;
   presetVerse?: string;
   onClose: () => void;
 }
@@ -62,12 +72,36 @@ export default function EditorScreen() {
   const { entries, isLoading, loadFailed, refresh } = useDiary();
 
   const paramId = typeof params.id === 'string' ? params.id : undefined;
-  const paramDate = typeof params.date === 'string' ? params.date : undefined;
+  // 링크로 들어온 날짜는 실제로 있는 오늘까지의 날짜만 받는다.
+  const paramDate =
+    isValidDateString(params.date) && params.date <= getKSTDateString()
+      ? params.date
+      : undefined;
   const paramPresetVerse =
     typeof params.presetVerse === 'string' ? params.presetVerse : undefined;
 
   // 작성 중 자정이 지나도 처음 연 날짜를 유지한다.
   const [targetDate] = useState(() => paramDate || getKSTDateString());
+
+  const found = isLoading || loadFailed
+    ? null
+    : (entries.find((e) => (paramId ? e.id === paramId : e.date === targetDate)) ?? null);
+  const draftDate = isLoading || loadFailed ? null : (found?.date ?? targetDate);
+
+  // 쓰다 만 글이 있으면 먼저 읽고 폼을 연다.
+  const [loaded, setLoaded] = useState<{ date: string; draft: Draft | null } | null>(null);
+  // 한 번 연 폼은 삭제 등으로 목록이 바뀌어도 닫힐 때까지 유지한다.
+  const ready = loaded !== null;
+  useEffect(() => {
+    if (!draftDate || ready) return;
+    let cancelled = false;
+    loadDraft(draftDate).then((draft) => {
+      if (!cancelled) setLoaded({ date: draftDate, draft });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [draftDate, ready]);
 
   const handleClose = () => {
     if (router.canGoBack()) {
@@ -77,7 +111,7 @@ export default function EditorScreen() {
     }
   };
 
-  if (isLoading || loadFailed) {
+  if (isLoading || loadFailed || !ready) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <View style={styles.header}>
@@ -92,7 +126,7 @@ export default function EditorScreen() {
           </Pressable>
         </View>
         <View style={styles.statusBox}>
-          {isLoading ? (
+          {isLoading || !loadFailed ? (
             <ActivityIndicator color={Colors.primary} />
           ) : (
             <LoadErrorCard onRetry={() => void refresh()} />
@@ -102,15 +136,11 @@ export default function EditorScreen() {
     );
   }
 
-  // 같은 날짜 중복 생성 방지: id 또는 날짜로 기존 일기 조회
-  const existingEntry =
-    entries.find((e) =>
-      paramId ? e.id === paramId : e.date === targetDate,
-    ) ?? null;
-
+  // 같은 날짜 중복 생성 방지: id 또는 날짜로 찾은 기존 일기를 넘긴다.
   return (
     <EditorForm
-      existingEntry={existingEntry}
+      existingEntry={found}
+      draft={loaded.draft}
       targetDate={targetDate}
       presetVerse={paramPresetVerse}
       onClose={handleClose}
@@ -121,6 +151,7 @@ export default function EditorScreen() {
 function EditorForm({
   existingEntry,
   targetDate,
+  draft,
   presetVerse,
   onClose,
 }: EditorFormProps) {
@@ -135,12 +166,81 @@ function EditorForm({
   const effectiveDate = existingEntry?.date ?? targetDate;
   const isEditMode = existingEntry !== null;
 
-  const [verse, setVerse] = useState<string>(
-    () => presetVerse || existingEntry?.verse || '',
+  const savedVerse = existingEntry?.verse ?? '';
+  const savedContent = existingEntry?.content ?? '';
+  const initialVerse = draft?.verse ?? savedVerse;
+
+  const [verse, setVerse] = useState<string>(() => initialVerse || presetVerse || '');
+  const [content, setContent] = useState<string>(() => draft?.content ?? savedContent);
+  // 이미 성구가 있으면 고른 말씀으로 말없이 바꾸지 않고 물어본다.
+  const [offeredVerse, setOfferedVerse] = useState<string | null>(() =>
+    presetVerse && initialVerse && !initialVerse.includes(presetVerse) ? presetVerse : null,
   );
-  const [content, setContent] = useState<string>(
-    () => existingEntry?.content || '',
-  );
+  const [showDraftNotice, setShowDraftNotice] = useState(draft !== null);
+  /** 저장·삭제·닫기를 확정한 뒤에는 다시 묻거나 임시 저장하지 않는다 */
+  const [isDone, setIsDone] = useState(false);
+  const doneRef = useRef(false);
+  const navigation = useNavigation();
+
+  const today = getKSTDateString();
+  const words = FRUIT_WORDS[getSeason()];
+  // 열 때의 내용을 기준으로 삼아, 동기화로 저장본이 바뀌어도 '작성 중'으로 보지 않는다.
+  const [base] = useState(() => ({
+    verse: (savedVerse || presetVerse || '').trim(),
+    content: savedContent.trim(),
+  }));
+  const isDirty = verse.trim() !== base.verse || content.trim() !== base.content;
+
+  // 앱이 꺼지거나 화면이 닫혀도 글이 남도록 잠시 멈출 때마다 임시 저장한다.
+  useEffect(() => {
+    if (doneRef.current) return;
+    const timer = setTimeout(() => {
+      if (!doneRef.current) {
+        void saveDraft(effectiveDate, isDirty ? { verse, content } : null);
+      }
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [verse, content, isDirty, effectiveDate]);
+
+  const finish = () => {
+    doneRef.current = true;
+    setIsDone(true);
+  };
+
+  // 화면을 아래로 밀거나 뒤로 가도 같은 확인을 거친다.
+  usePreventRemove(isDirty && !isDone, ({ data }) => {
+    if (doneRef.current) {
+      navigation.dispatch(data.action);
+      return;
+    }
+    const leave = async (keep: boolean) => {
+      doneRef.current = true;
+      const ok = await saveDraft(effectiveDate, keep ? { verse, content } : null);
+      if (!ok && keep) {
+        doneRef.current = false;
+        Alert.alert('임시 저장 실패', '글을 저장하지 못했어요. 화면을 그대로 둘게요.');
+        return;
+      }
+      setIsDone(true);
+      navigation.dispatch(data.action);
+    };
+    if (Platform.OS === 'web') {
+      void leave(true);
+      return;
+    }
+    Alert.alert('작성 중인 글이 있어요', '아직 저장하지 않았어요.', [
+      { text: '계속 쓰기', style: 'cancel' },
+      { text: '임시 저장하고 닫기', onPress: () => void leave(true) },
+      { text: '지우고 닫기', style: 'destructive', onPress: () => void leave(false) },
+    ]);
+  });
+
+  const discardDraft = () => {
+    setVerse(savedVerse);
+    setContent(savedContent);
+    setShowDraftNotice(false);
+    void saveDraft(effectiveDate, null);
+  };
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -183,6 +283,8 @@ function EditorForm({
         verse: trimmedVerse,
         content: trimmedContent,
       });
+      finish();
+      await saveDraft(effectiveDate, null);
       onClose();
     } catch (error) {
       console.warn('[editor] Failed to save diary:', error);
@@ -196,8 +298,12 @@ function EditorForm({
     if (!existingEntry) return;
 
     const performDelete = async () => {
+      finish();
       if (await removeEntry(existingEntry.id)) {
         onClose();
+      } else {
+        doneRef.current = false;
+        setIsDone(false);
       }
     };
 
@@ -242,7 +348,11 @@ function EditorForm({
           </Pressable>
 
           <Text style={styles.headerTitle}>
-            {isEditMode ? '신앙일기 수정' : '오늘의 신앙일기'}
+            {isEditMode
+              ? '신앙일기 수정'
+              : effectiveDate === today
+                ? '오늘의 신앙일기'
+                : '지난 날의 신앙일기'}
           </Text>
 
           {isEditMode ? (
@@ -287,7 +397,7 @@ function EditorForm({
                     : styles.modeBadgeTextNew,
                 ]}
               >
-                {isEditMode ? '수정 중' : '새 열매'}
+                {isEditMode ? '수정 중' : `새 ${words.name}`}
               </Text>
             </View>
           </View>
@@ -296,6 +406,50 @@ function EditorForm({
           {errorMessage && (
             <View style={styles.errorBanner}>
               <Text style={styles.errorText}>{errorMessage}</Text>
+            </View>
+          )}
+
+          {showDraftNotice && (
+            <View style={styles.noticeCard}>
+              <Text style={styles.noticeText}>저장하지 않았던 글을 불러왔어요.</Text>
+              <View style={styles.noticeActions}>
+                <Pressable onPress={() => setShowDraftNotice(false)} style={styles.randomBtn}>
+                  <Text style={styles.randomBtnText}>이어 쓰기</Text>
+                </Pressable>
+                <Pressable onPress={discardDraft} style={styles.randomBtn}>
+                  <Text style={styles.randomBtnText}>임시 글 버리기</Text>
+                </Pressable>
+              </View>
+            </View>
+          )}
+
+          {offeredVerse && (
+            <View style={styles.noticeCard}>
+              <Text style={styles.noticeText}>이미 담은 성구가 있어요. 고른 말씀을 어떻게 할까요?</Text>
+              <Text style={styles.noticeVerse}>{offeredVerse}</Text>
+              <View style={styles.noticeActions}>
+                <Pressable
+                  onPress={() => {
+                    setVerse(offeredVerse);
+                    setOfferedVerse(null);
+                  }}
+                  style={styles.randomBtn}
+                >
+                  <Text style={styles.randomBtnText}>바꾸기</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    setVerse((prev) => `${prev.trim()}\n${offeredVerse}`);
+                    setOfferedVerse(null);
+                  }}
+                  style={styles.randomBtn}
+                >
+                  <Text style={styles.randomBtnText}>아래에 더하기</Text>
+                </Pressable>
+                <Pressable onPress={() => setOfferedVerse(null)} style={styles.randomBtn}>
+                  <Text style={styles.randomBtnText}>그대로 두기</Text>
+                </Pressable>
+              </View>
             </View>
           )}
 
@@ -385,7 +539,7 @@ function EditorForm({
                 ? '저장하는 중...'
                 : isEditMode
                   ? '수정 내용 저장하기'
-                  : '열매 맺고 저장하기'}
+                  : `저장하고 ${words.name} 더하기`}
             </Text>
           </Pressable>
         </View>
@@ -515,6 +669,29 @@ const useStyles = makeStyles((Colors, Typography) => ({
     lineHeight: 19,
     fontWeight: '500',
     color: Colors.danger,
+  },
+  noticeCard: {
+    backgroundColor: Colors.surfaceWarm,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: Colors.borderSubtle,
+    padding: Spacing.md,
+    gap: Spacing.sm,
+  },
+  noticeText: {
+    fontSize: 13,
+    color: Colors.textPrimary,
+  },
+  noticeVerse: {
+    fontFamily: VERSE_FONT,
+    fontSize: 14,
+    lineHeight: 22,
+    color: Colors.textSecondary,
+  },
+  noticeActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.sm,
   },
   sectionCard: {
     gap: Spacing.xs,

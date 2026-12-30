@@ -15,6 +15,8 @@ import {
   loadCloudStatus,
   syncWithCloud,
 } from '@/services/cloudSync';
+import { FRUIT_WORDS } from '@/components/FruitShape';
+import { getSeason } from '@/utils/season';
 import { refreshReminderSchedule } from '@/services/reminder';
 import {
   clearAllDiaries,
@@ -23,9 +25,12 @@ import {
   loadDiaryState,
   saveDiary,
   SaveDiaryInput,
+  saveHighlight,
   seedSampleDiaries,
   WidgetSnapshot,
 } from '@/services/storage';
+import type { ChapterRef } from '@/services/bible';
+import type { HighlightColor, HighlightMap } from '@/services/bibleHighlights';
 import { getKSTDateString, getMsUntilNextKSTMidnight } from '@/utils/date';
 
 interface DiaryContextValue {
@@ -43,6 +48,12 @@ interface DiaryContextValue {
   }>;
   /** 삭제에 성공하면 true */
   removeEntry: (id: string) => Promise<boolean>;
+  /** 성경 형광펜을 칠하거나 지운다. 실패하면 null */
+  markVerses: (
+    ref: ChapterRef,
+    verses: number[],
+    color: HighlightColor | null,
+  ) => Promise<HighlightMap | null>;
   seedSamples: (count?: number) => Promise<void>;
   resetAll: () => Promise<void>;
   showToast: (message: string) => void;
@@ -247,7 +258,7 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
       updateReminders();
       if (result.isNew) {
         highlightFruit(result.entry.id);
-        showToast('새 열매가 맺혔어요!');
+        showToast(`나무에 ${FRUIT_WORDS[getSeason()].object} 하나 더했어요!`);
       } else {
         showToast('신앙일기가 수정되었어요.');
       }
@@ -270,6 +281,21 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
         console.warn('[diary] Failed to delete diary:', error);
         showToast('삭제하지 못했어요. 다시 시도해 주세요.');
         return false;
+      }
+    },
+    [scheduleCloudSync, showToast],
+  );
+
+  const markVerses = useCallback(
+    async (ref: ChapterRef, verses: number[], color: HighlightColor | null) => {
+      try {
+        const map = await saveHighlight(ref, verses, color);
+        scheduleCloudSync();
+        return map;
+      } catch (error) {
+        console.warn('[bible] Failed to save highlights:', error);
+        showToast('형광펜을 저장하지 못했어요. 다시 시도해 주세요.');
+        return null;
       }
     },
     [scheduleCloudSync, showToast],
@@ -323,6 +349,7 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
         refresh,
         saveEntry,
         removeEntry,
+        markVerses,
         seedSamples,
         resetAll,
         showToast,

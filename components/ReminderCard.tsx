@@ -7,7 +7,6 @@ import {
   Text,
   View,
 } from 'react-native';
-import { Minus, Plus } from 'lucide-react-native';
 import {
   Radius,
   Spacing,
@@ -26,33 +25,39 @@ import {
   saveReminder,
 } from '@/services/reminder';
 
-const MINUTE_STEP = 5;
-const MINUTES_PER_DAY = 24 * 60;
+const HOURS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+const MINUTES = HOURS.map((n) => (n - 1) * 5);
 
 function formatTime({ hour, minute }: ReminderSettings): string {
   const period = hour < 12 ? '오전' : '오후';
   return `${period} ${hour % 12 || 12}:${String(minute).padStart(2, '0')}`;
 }
 
-function StepButton({
+function Chip({
   label,
-  icon: Icon,
+  accessibilityLabel,
+  selected,
   onPress,
 }: {
   label: string;
-  icon: typeof Minus;
+  accessibilityLabel: string;
+  selected: boolean;
   onPress: () => void;
 }) {
-  const Colors = useColors();
   const styles = useStyles();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={label}
-      style={({ pressed }) => [styles.stepButton, pressed && styles.pressed]}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ selected }}
+      style={({ pressed }) => [
+        styles.chip,
+        selected && styles.chipSelected,
+        pressed && styles.pressed,
+      ]}
     >
-      <Icon size={18} color={Colors.primaryDark} />
+      <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{label}</Text>
     </Pressable>
   );
 }
@@ -121,16 +126,10 @@ export function ReminderCard() {
     }
   };
 
-  const shiftTime = (deltaMinutes: number) => {
-    const total =
-      (settings.hour * 60 + settings.minute + deltaMinutes + MINUTES_PER_DAY) %
-      MINUTES_PER_DAY;
-    void apply({
-      ...settings,
-      hour: Math.floor(total / 60),
-      minute: total % 60,
-    });
+  const setTime = (hour: number, minute: number) => {
+    void apply({ ...settings, hour, minute });
   };
+  const isPm = settings.hour >= 12;
 
   const needsPermission =
     permission === 'blocked' || (settings.enabled && permission !== 'granted');
@@ -159,33 +158,38 @@ export function ReminderCard() {
           <Text style={styles.time} accessibilityLiveRegion="polite">
             {formatTime(settings)}
           </Text>
-          <View style={styles.stepRow}>
-            <View style={styles.stepper}>
-              <StepButton
-                label="한 시간 앞당기기"
-                icon={Minus}
-                onPress={() => shiftTime(-60)}
+          <View style={styles.chipRow}>
+            {['오전', '오후'].map((period, i) => (
+              <Chip
+                key={period}
+                label={period}
+                accessibilityLabel={period}
+                selected={isPm === (i === 1)}
+                onPress={() => setTime((settings.hour % 12) + i * 12, settings.minute)}
               />
-              <Text style={styles.stepLabel}>시</Text>
-              <StepButton
-                label="한 시간 늦추기"
-                icon={Plus}
-                onPress={() => shiftTime(60)}
+            ))}
+          </View>
+          <View style={styles.chipRow}>
+            {HOURS.map((hour) => (
+              <Chip
+                key={hour}
+                label={`${hour}시`}
+                accessibilityLabel={`${hour}시`}
+                selected={(settings.hour % 12 || 12) === hour}
+                onPress={() => setTime((hour % 12) + (isPm ? 12 : 0), settings.minute)}
               />
-            </View>
-            <View style={styles.stepper}>
-              <StepButton
-                label="5분 앞당기기"
-                icon={Minus}
-                onPress={() => shiftTime(-MINUTE_STEP)}
+            ))}
+          </View>
+          <View style={styles.chipRow}>
+            {MINUTES.map((minute) => (
+              <Chip
+                key={minute}
+                label={`${String(minute).padStart(2, '0')}분`}
+                accessibilityLabel={`${minute}분`}
+                selected={settings.minute === minute}
+                onPress={() => setTime(settings.hour, minute)}
               />
-              <Text style={styles.stepLabel}>분</Text>
-              <StepButton
-                label="5분 늦추기"
-                icon={Plus}
-                onPress={() => shiftTime(MINUTE_STEP)}
-              />
-            </View>
+            ))}
           </View>
         </View>
       )}
@@ -245,27 +249,31 @@ const useStyles = makeStyles((Colors, Typography) => ({
     lineHeight: 36,
     color: Colors.primaryDark,
   },
-  stepRow: {
+  chipRow: {
     flexDirection: 'row',
-    gap: Spacing.lg,
-  },
-  stepper: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
     gap: Spacing.sm,
   },
-  stepButton: {
-    width: 44,
-    height: 44,
+  chip: {
+    minWidth: 52,
+    minHeight: 40,
+    paddingHorizontal: 10,
     borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.primarySoft,
   },
-  stepLabel: {
+  chipSelected: {
+    backgroundColor: Colors.primary,
+  },
+  chipText: {
     ...Typography.body,
-    minWidth: 18,
-    textAlign: 'center',
+    fontSize: 13,
+    color: Colors.primaryDark,
+  },
+  chipTextSelected: {
+    color: Colors.textOnPrimary,
   },
   permissionNotice: {
     backgroundColor: Colors.dangerSoft,

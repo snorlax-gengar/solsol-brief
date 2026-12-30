@@ -49,14 +49,12 @@ import {
   saveBiblePosition,
 } from '@/services/bible';
 import {
-  applyHighlight,
   HIGHLIGHT_COLOR_KEYS,
   HIGHLIGHT_COLORS,
   HighlightColor,
   HighlightMap,
   highlightKey,
   loadHighlights,
-  saveHighlights,
 } from '@/services/bibleHighlights';
 
 interface Selection {
@@ -72,7 +70,7 @@ export default function BibleScreen() {
   const fillKey = useColorScheme() === 'dark' ? 'darkFill' : 'fill';
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const { entries, showToast } = useDiary();
+  const { entries, showToast, markVerses } = useDiary();
   const listRef = useRef<FlatList<ChapterRef>>(null);
 
   const [ready, setReady] = useState(false);
@@ -85,9 +83,6 @@ export default function BibleScreen() {
 
   useEffect(() => {
     let cancelled = false;
-    loadHighlights().then((map) => {
-      if (!cancelled) setHighlights(map);
-    });
     loadBibleSettings().then((settings) => {
       if (cancelled) return;
       const start = chapterIndexOf(settings.position);
@@ -100,6 +95,17 @@ export default function BibleScreen() {
       cancelled = true;
     };
   }, []);
+
+  // 백업에서 형광펜이 들어올 수 있으므로 일기를 다시 읽을 때 함께 읽는다.
+  useEffect(() => {
+    let cancelled = false;
+    loadHighlights().then((map) => {
+      if (!cancelled && map) setHighlights(map);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [entries]);
 
   const current = ALL_CHAPTERS[index];
   const book = getBook(current.book);
@@ -120,17 +126,12 @@ export default function BibleScreen() {
     [goTo],
   );
 
-  const handleHighlight = (color: HighlightColor | null) => {
+  const handleHighlight = async (color: HighlightColor | null) => {
     if (!selection) return;
-    const next = applyHighlight(
-      highlights,
-      ALL_CHAPTERS[selection.index],
-      selection.verses,
-      color,
-    );
-    setHighlights(next);
-    saveHighlights(next);
+    const { index: chapterIndex, verses } = selection;
     setSelection(null);
+    const next = await markVerses(ALL_CHAPTERS[chapterIndex], verses, color);
+    if (next) setHighlights(next);
   };
 
   const handleNavigate = useCallback(

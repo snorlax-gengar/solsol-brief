@@ -199,3 +199,10 @@ export function getRandomVerse(excludeId?: number): BibleVerse {
   const idx = Math.floor(Math.random() * candidates.length);
   return candidates[idx] ?? BIBLE_VERSES[0];
 }
+
+/** 날짜마다 정해지는 오늘의 말씀. 앱을 다시 켜도 하루 동안 같다 */
+export function getDailyVerse(date: string): BibleVerse {
+  const [y, m, d] = date.split('-').map(Number);
+  const day = Math.floor(Date.UTC(y, m - 1, d) / 86_400_000);
+  return BIBLE_VERSES[day % BIBLE_VERSES.length];
+}

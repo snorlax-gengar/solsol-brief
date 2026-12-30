@@ -46,6 +46,8 @@ const CONFIRMED_KEY = '@solsol_cloud_confirmed';
  */
 export const NOT_FOUND_CONFIRM_MS = 60_000;
 const NOT_FOUND_RETRY_MS = 15_000;
+/** 올리는 중이면 이만큼 뒤에 업로드가 끝났는지 다시 본다 */
+const UPLOAD_CHECK_MS = 20_000;
 let firstNotFoundAt: number | null = null;
 
 export const isCloudSupported =
@@ -162,7 +164,8 @@ async function runSync(): Promise<SyncResult> {
 
     const hasNothing =
       merged.entries.length === 0 &&
-      Object.keys(merged.deletedDates).length === 0;
+      Object.keys(merged.deletedDates).length === 0 &&
+      Object.keys(merged.highlights ?? {}).length === 0;
     if (!remote && hasNothing) {
       return { status: await saveStatus('ok', previous), localChanged, entryCount: 0 };
     }
@@ -191,6 +194,7 @@ async function runSync(): Promise<SyncResult> {
       localChanged,
       entryCount: merged.entries.length,
       restored,
+      retryInMs: state === 'uploading' ? UPLOAD_CHECK_MS : undefined,
     };
   } catch (error) {
     console.warn('[cloud] Sync failed:', error);

@@ -9,10 +9,21 @@ import { getTreeStage, TreeStage } from '@/utils/tree';
 import { updateHomeWidget } from '@/services/widget';
 import {
   addMissingEntries,
+  addMissingHighlights,
   BackupContent,
   isSameContent,
   mergeBackups,
 } from '@/services/backupData';
+import {
+  applyHighlightToStore,
+  HighlightColor,
+  HighlightMap,
+  readHighlightRecords,
+  writeHighlightRecords,
+} from '@/services/bibleHighlights';
+import type { HighlightRecords } from '@/services/highlightData';
+import type { ChapterRef } from '@/services/bible';
+import { clearDrafts, saveDraft } from '@/services/draft';
 
 export interface DiaryEntry {
   id: string;
@@ -103,6 +114,7 @@ async function readBackupContent(): Promise<BackupContent> {
   return {
     entries,
     deletedDates: await getDeletedDates(),
+    highlights: await readHighlightRecords(),
     startDate: entries.length > 0 ? await getOrInitStartDate(entries) : null,
   };
 }
@@ -127,6 +139,7 @@ export function mergeBackupIntoLocal(remote: BackupContent): Promise<{
     const changed = !isSameContent(local, merged);
     if (changed) {
       await persistDiaries(merged.entries);
+      await writeHighlightRecords(merged.highlights ?? {});
       await AsyncStorage.setItem(
         STORAGE_KEYS.DELETED_DATES,
         JSON.stringify(merged.deletedDates),
@@ -145,6 +158,7 @@ export function mergeBackupIntoLocal(remote: BackupContent): Promise<{
 /** 파일에서 가져온 일기 중 이 기기에 없는 날짜만 더한다. */
 export function addEntriesFromFile(
   incoming: DiaryEntry[],
+  incomingHighlights: HighlightRecords = {},
 ): Promise<{ added: number }> {
   return enqueue(async () => {
     const local = await readBackupContent();
@@ -156,8 +170,19 @@ export function addEntriesFromFile(
       }
       await syncWidgetSnapshot(content.entries);
     }
+    const marks = addMissingHighlights(local.highlights ?? {}, incomingHighlights);
+    if (marks.added > 0) await writeHighlightRecords(marks.records);
     return { added: added.length };
   });
+}
+
+/** 형광펜 칠하기·지우기. 일기 저장·백업 병합과 겹치지 않게 같은 대기열을 쓴다 */
+export function saveHighlight(
+  ref: ChapterRef,
+  verses: number[],
+  color: HighlightColor | null,
+): Promise<HighlightMap> {
+  return enqueue(() => applyHighlightToStore(ref, verses, color));
 }
 
 export async function getDiaryById(id: string): Promise<DiaryEntry | null> {
@@ -310,6 +335,7 @@ export function deleteDiary(id: string): Promise<{
     const filtered = existingList.filter((item) => item.id !== id);
     const entries = await persistDiaries(filtered);
     await markDeleted(removed.map((item) => item.date));
+    for (const item of removed) await saveDraft(item.date, null);
 
     // 모든 일기가 삭제되면 시작일을 오늘로 재설정할지 유지할지 결정:
     // 가장 이른 일기가 바뀌면 자연스럽게 유지/갱신
@@ -398,6 +424,7 @@ export function clearAllDiaries(): Promise<{
       STORAGE_KEYS.WIDGET_SNAPSHOT,
     ]);
     await AsyncStorage.setItem(STORAGE_KEYS.START_DATE, today);
+    await clearDrafts();
     const snapshot = await syncWidgetSnapshot([]);
     return { entries: [], snapshot };
   });

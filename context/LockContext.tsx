@@ -16,6 +16,7 @@ import {
   saveBiometric,
   savePin,
 } from '@/services/appLock';
+import { onLeaveActive, shouldLockOnReturn } from '@/services/lockPolicy';
 
 type LockStatus = 'loading' | 'locked' | 'unlocked';
 
@@ -45,6 +46,8 @@ export function LockProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<LockSettings>(DISABLED_LOCK);
   const [isObscured, setIsObscured] = useState(false);
   const systemPromptCount = useRef(0);
+  /** 시스템 창이 떠 있는 동안 앱이 백그라운드로 간 시각 (Android) */
+  const leftAt = useRef<number | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -77,11 +80,15 @@ export function LockProvider({ children }: { children: React.ReactNode }) {
     const subscription = AppState.addEventListener('change', (next) => {
       if (next === 'active') {
         setIsObscured(false);
+        if (shouldLockOnReturn(leftAt.current, Date.now())) setStatus('locked');
+        leftAt.current = null;
         return;
       }
-      if (systemPromptCount.current > 0) return;
-      if (Platform.OS === 'ios') setIsObscured(true);
-      if (next === 'background') setStatus('locked');
+      const inPrompt = systemPromptCount.current > 0;
+      if (inPrompt && next === 'background') leftAt.current ??= Date.now();
+      const decision = onLeaveActive(next, Platform.OS, inPrompt);
+      if (decision.obscure) setIsObscured(true);
+      if (decision.lock) setStatus('locked');
     });
     return () => subscription.remove();
   }, [settings.enabled]);

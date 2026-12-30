@@ -3,6 +3,7 @@ import { Platform, Pressable, ScrollView, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SeasonScreen } from '@/components/SeasonScreen';
 import { ChevronLeft } from 'lucide-react-native';
+import { AboutCard } from '@/components/AboutCard';
 import { AppLockCard } from '@/components/AppLockCard';
 import { BackupCard } from '@/components/BackupCard';
 import { ReminderCard } from '@/components/ReminderCard';
@@ -44,6 +45,7 @@ export default function SettingsScreen() {
         {isLockSupported && <AppLockCard />}
         {Platform.OS !== 'web' && <BackupCard />}
         <WidgetPreview entries={entries} snapshot={snapshot} />
+        <AboutCard />
         {!isReminderSupported && !isLockSupported && (
           <Text style={styles.unsupported}>
             알림과 앱 잠금은 휴대폰 앱에서 설정할 수 있어요.

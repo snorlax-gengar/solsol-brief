@@ -1,4 +1,12 @@
 import type { DiaryEntry } from '@/services/storage';
+import {
+  highlightFingerprint,
+  HighlightRecords,
+  mergeHighlightRecords,
+  parseHighlightRecords,
+} from '@/services/highlightData';
+import { getKSTDateString } from '@/utils/date';
+import { isValidDateString } from '@/utils/validDate';
 
 /** iCloud 백업과 내보내기 파일이 같이 쓰는 형식 */
 export interface BackupData {
@@ -9,22 +17,21 @@ export interface BackupData {
   entries: DiaryEntry[];
   /** 지운 일기의 날짜 → 지운 시각. 다른 곳의 백업과 합칠 때 되살아나지 않게 한다. */
   deletedDates: Record<string, string>;
+  /** 성경 형광펜. 예전 백업 파일에는 없다 */
+  highlights?: HighlightRecords;
 }
 
 export type BackupContent = Pick<
   BackupData,
-  'startDate' | 'entries' | 'deletedDates'
+  'startDate' | 'entries' | 'deletedDates' | 'highlights'
 >;
-
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function isValidEntry(value: unknown): value is DiaryEntry {
   if (!value || typeof value !== 'object') return false;
   const e = value as Record<string, unknown>;
   return (
     typeof e.id === 'string' &&
-    typeof e.date === 'string' &&
-    DATE_RE.test(e.date) &&
+    isValidDateString(e.date) &&
     typeof e.verse === 'string' &&
     typeof e.content === 'string' &&
     typeof e.createdAt === 'string' &&
@@ -65,7 +72,7 @@ export function parseBackup(text: string): {
   const deletedDates: Record<string, string> = {};
   if (r.deletedDates && typeof r.deletedDates === 'object') {
     for (const [date, at] of Object.entries(r.deletedDates)) {
-      if (DATE_RE.test(date) && typeof at === 'string') deletedDates[date] = at;
+      if (isValidDateString(date) && typeof at === 'string') deletedDates[date] = at;
     }
   }
 
@@ -74,12 +81,10 @@ export function parseBackup(text: string): {
       app: 'solsol-faith-diary',
       version: 1,
       exportedAt: typeof r.exportedAt === 'string' ? r.exportedAt : '',
-      startDate:
-        typeof r.startDate === 'string' && DATE_RE.test(r.startDate)
-          ? r.startDate
-          : null,
+      startDate: isValidDateString(r.startDate) ? r.startDate : null,
       entries,
       deletedDates,
+      highlights: parseHighlightRecords(r.highlights),
     },
     skipped: allEntries.length - entries.length,
   };
@@ -120,7 +125,27 @@ export function mergeBackups(a: BackupContent, b: BackupContent): BackupContent 
   );
   const startDate = starts.length > 0 ? starts.sort()[0] : null;
 
-  return { startDate, entries, deletedDates };
+  return {
+    startDate,
+    entries,
+    deletedDates,
+    highlights: mergeHighlightRecords(a.highlights ?? {}, b.highlights ?? {}),
+  };
+}
+
+/** 파일의 형광펜은 이 기기에 기록이 없는 절에만 더한다 */
+export function addMissingHighlights(
+  local: HighlightRecords,
+  incoming: HighlightRecords,
+): { records: HighlightRecords; added: number } {
+  const records = { ...local };
+  let added = 0;
+  for (const [key, record] of Object.entries(incoming)) {
+    if (records[key] || !record.c) continue;
+    records[key] = record;
+    added += 1;
+  }
+  return { records, added };
 }
 
 /**
@@ -136,15 +161,23 @@ export function addMissingEntries(
   const nowIso = now.toISOString();
   const localDates = new Set(local.entries.map((e) => e.date));
   const added: DiaryEntry[] = [];
+  const usedIds = new Set(local.entries.map((e) => e.id));
+  const today = getKSTDateString(now);
   for (const entry of incoming) {
     if (localDates.has(entry.date)) continue;
+    // 아직 오지 않은 날의 일기는 앱에서 만들 수 없다.
+    if (entry.date > today) continue;
     // 미래 시각이면 다른 기기의 수정보다 늘 앞서게 되므로 지금 시각으로 맞춘다.
     const updatedAt = entry.updatedAt > nowIso ? nowIso : entry.updatedAt;
     const createdAt = entry.createdAt > nowIso ? nowIso : entry.createdAt;
     // 이 기기에서 그 뒤에 지운 일기라면 지운 상태를 따른다.
     const deletedAt = local.deletedDates[entry.date];
     if (deletedAt && deletedAt >= updatedAt) continue;
-    added.push({ ...entry, createdAt, updatedAt });
+    // ID가 겹치면 하나를 지울 때 함께 지워지므로 새 ID를 준다.
+    let id = entry.id;
+    for (let n = 1; usedIds.has(id); n += 1) id = `${entry.id}_${entry.date}_${n}`;
+    usedIds.add(id);
+    added.push({ ...entry, id, createdAt, updatedAt });
     localDates.add(entry.date);
   }
 
@@ -159,6 +192,7 @@ export function addMissingEntries(
         y.date.localeCompare(x.date),
       ),
       deletedDates: local.deletedDates,
+      highlights: local.highlights,
     },
     added,
   };
@@ -171,7 +205,12 @@ function fingerprint(content: BackupContent): string {
   const deleted = Object.entries(content.deletedDates).sort(([x], [y]) =>
     x.localeCompare(y),
   );
-  return JSON.stringify([content.startDate, entries, deleted]);
+  return JSON.stringify([
+    content.startDate,
+    entries,
+    deleted,
+    highlightFingerprint(content.highlights),
+  ]);
 }
 
 export function isSameContent(a: BackupContent, b: BackupContent): boolean {

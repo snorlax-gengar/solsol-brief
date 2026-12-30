@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, LayoutChangeEvent, StyleSheet, View } from 'react-native';
+import { useIsFocused } from 'expo-router';
 import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
 import { Season } from '@/utils/season';
 import { leafPath } from '@/components/seasonShapes';
@@ -103,6 +104,7 @@ function Piece({
 
 export function SeasonParticles({ season }: { season: Season }) {
   const [box, setBox] = useState({ width: 0, height: 0 });
+  const isFocused = useIsFocused();
   if (season === 'summer') return null;
 
   const onLayout = (event: LayoutChangeEvent) => {
@@ -118,7 +120,7 @@ export function SeasonParticles({ season }: { season: Season }) {
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      {box.height > 0 &&
+      {isFocused && box.height > 0 &&
         PIECES.map((_, index) => (
           <Piece key={index} season={season} index={index} width={box.width} height={box.height} />
         ))}

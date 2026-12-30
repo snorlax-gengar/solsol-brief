@@ -19,7 +19,14 @@ import {
   useColors,
   makeStyles,
 } from '@/constants/theme';
-import { BibleVerse, formatVerse, getRandomVerse } from '@/constants/verses';
+import {
+  BibleVerse,
+  formatVerse,
+  getDailyVerse,
+  getRandomVerse,
+} from '@/constants/verses';
+import { FRUIT_WORDS } from '@/components/FruitShape';
+import { getSeason } from '@/utils/season';
 import { useDiary } from '@/context/DiaryContext';
 import { DiaryEntry } from '@/services/storage';
 import { getKSTDateString } from '@/utils/date';
@@ -53,9 +60,8 @@ export default function HomeScreen() {
     entries.length === 0 &&
     cloudStatus.state === 'checking';
 
-  const [currentVerse, setCurrentVerse] = useState<BibleVerse>(() =>
-    getRandomVerse(),
-  );
+  // '다른 말씀'을 누른 것은 그날에만 유지하고, 날이 바뀌면 오늘의 말씀으로 돌아간다.
+  const [picked, setPicked] = useState<{ date: string; verse: BibleVerse } | null>(null);
   const [selectedEntry, setSelectedEntry] = useState<DiaryEntry | null>(null);
 
   const todayDate = getKSTDateString();
@@ -64,8 +70,12 @@ export default function HomeScreen() {
     [entries, todayDate],
   );
 
+  const currentVerse =
+    picked?.date === todayDate ? picked.verse : getDailyVerse(todayDate);
+  const words = FRUIT_WORDS[getSeason()];
+
   const handleRefreshVerse = () => {
-    setCurrentVerse((prev) => getRandomVerse(prev.id));
+    setPicked({ date: todayDate, verse: getRandomVerse(currentVerse.id) });
   };
 
   const handleWriteWithVerse = (verse: BibleVerse) => {
@@ -114,7 +124,7 @@ export default function HomeScreen() {
     if (Platform.OS === 'web') {
       const confirmed =
         typeof window !== 'undefined'
-          ? window.confirm('이 신앙일기를 정말 삭제할까요? 나무의 열매도 함께 줄어듭니다.')
+          ? window.confirm(`이 신앙일기를 정말 삭제할까요? 나무의 ${words.name}도 함께 줄어듭니다.`)
           : true;
       if (confirmed) {
         void performDelete();
@@ -124,7 +134,7 @@ export default function HomeScreen() {
 
     Alert.alert(
       '신앙일기 삭제',
-      '이 신앙일기를 정말 삭제할까요? 나무의 열매도 함께 줄어듭니다.',
+      `이 신앙일기를 정말 삭제할까요? 나무의 ${words.name}도 함께 줄어듭니다.`,
       [
         { text: '취소', style: 'cancel' },
         {
@@ -186,7 +196,7 @@ export default function HomeScreen() {
               ) : (
                 <>
                   <Sparkles size={14} color={Colors.accentCoralDark} />
-                  <Text style={styles.statusTextPending}>오늘의 열매를 맺어보세요</Text>
+                  <Text style={styles.statusTextPending}>오늘의 {words.object} 더해보세요</Text>
                 </>
               )}
             </View>

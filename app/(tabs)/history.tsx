@@ -5,6 +5,7 @@ import {
   Platform,
   Pressable,
   RefreshControl,
+  ScrollView,
   Text,
   View,
 } from 'react-native';
@@ -26,7 +27,15 @@ import {
 } from '@/constants/theme';
 import { useDiary } from '@/context/DiaryContext';
 import { DiaryEntry } from '@/services/storage';
-import { calculateStreak, formatKoreanDate, getKSTDateString } from '@/utils/date';
+import {
+  addDays,
+  calculateStreak,
+  formatKoreanDate,
+  getKSTDateString,
+} from '@/utils/date';
+import { getSeason } from '@/utils/season';
+import { FRUIT_WORDS } from '@/components/FruitShape';
+import { LoadErrorCard } from '@/components/LoadErrorCard';
 import { getTreeStageInfo } from '@/utils/tree';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 
@@ -34,7 +43,14 @@ export default function HistoryScreen() {
   const Colors = useColors();
   const styles = useStyles();
   const router = useRouter();
-  const { entries, snapshot, seedSamples, resetAll } = useDiary();
+  const { entries, snapshot, loadFailed, refresh, seedSamples, resetAll } = useDiary();
+  const words = FRUIT_WORDS[getSeason()];
+
+  const today = getKSTDateString();
+  // 최근 7일 가운데 일기가 없는 날 (오늘 제외)
+  const missedDates = Array.from({ length: 7 }, (_, i) => addDays(today, -(i + 1))).filter(
+    (date) => !entries.some((e) => e.date === date),
+  );
 
   const { refreshing, onRefresh } = usePullRefresh();
 
@@ -123,7 +139,7 @@ export default function HistoryScreen() {
     <View style={styles.headerSection}>
       <Text style={styles.screenTitle}>기록 모아보기</Text>
       <Text style={styles.screenSubtitle}>
-        하루하루 쌓인 묵상이 믿음의 열매가 되었어요
+        하루하루 쌓인 묵상이 믿음의 {words.name}{words.name === '열매' ? '가' : '이'} 되었어요
       </Text>
 
       {/* 요약 통계 카드 */}
@@ -132,8 +148,8 @@ export default function HistoryScreen() {
           <View style={[styles.statIcon, { backgroundColor: Colors.accentCoralSoft }]}>
             <Sparkles size={16} color={Colors.accentCoralDark} />
           </View>
-          <Text style={styles.statValue}>{snapshot.totalFruits}개</Text>
-          <Text style={styles.statLabel}>총 누적 열매</Text>
+          <Text style={styles.statValue}>{snapshot.totalFruits}{words.unit}</Text>
+          <Text style={styles.statLabel}>총 누적 {words.name}</Text>
         </View>
 
         <View style={styles.statCard}>
@@ -154,14 +170,39 @@ export default function HistoryScreen() {
           <Text style={styles.statLabel}>나무 단계</Text>
         </View>
       </View>
+
+      {entries.length > 0 && missedDates.length > 0 && (
+        <View style={styles.missedBox}>
+          <Text style={styles.statLabel}>지난 날 기록하기</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <View style={styles.missedRow}>
+              {missedDates.map((date) => (
+                <Pressable
+                  key={date}
+                  onPress={() => router.push({ pathname: '/editor', params: { date } })}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${formatKoreanDate(date)} 일기 쓰기`}
+                  style={({ pressed }) => [styles.missedChip, pressed && styles.cardPressed]}
+                >
+                  <Text style={styles.missedText}>
+                    {Number(date.slice(5, 7))}/{Number(date.slice(8))}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </ScrollView>
+        </View>
+      )}
     </View>
   );
 
-  const ListEmpty = (
+  const ListEmpty = loadFailed ? (
+    <LoadErrorCard onRetry={() => void refresh()} />
+  ) : (
     <View style={styles.emptyCard}>
       <Text style={styles.emptyTitle}>아직 기록된 신앙일기가 없어요</Text>
       <Text style={styles.emptySubtitle}>
-        오늘의 묵상 한 소절을 남기고 첫 열매를 맺어보세요.
+        오늘의 묵상 한 소절을 남기고 첫 {words.object} 더해보세요.
       </Text>
       <Pressable
         onPress={() =>
@@ -322,6 +363,28 @@ const useStyles = makeStyles((Colors, Typography) => ({
     ...Typography.bodySecondary,
     color: Colors.textPrimary,
     lineHeight: 21,
+  },
+  missedBox: {
+    marginTop: Spacing.md,
+    gap: Spacing.sm,
+  },
+  missedRow: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+  },
+  missedChip: {
+    minWidth: 52,
+    minHeight: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Radius.full,
+    backgroundColor: Colors.primarySoft,
+    paddingHorizontal: 12,
+  },
+  missedText: {
+    fontSize: 13,
+    fontWeight: '500',
+    color: Colors.primaryDark,
   },
   emptyCard: {
     backgroundColor: Colors.surface,
