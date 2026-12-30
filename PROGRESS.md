@@ -178,6 +178,14 @@
 
 ---
 
+## 2026-12-30 위젯 계절 배경 (EAS Update로 배포 예정, 실기기 확인 전)
+- 위젯 그림을 계절 4종 × 열매 0~24개(100장, `assets/widget`)로 늘리고 `WIDGET_IMAGE_VERSION` 2. 여름은 기존 파일 이름(`tree-NN.png`)을 그대로 쓴다.
+- iOS 타임라인은 30일 안에 계절이 바뀌면 그날부터 새 그림·이름으로 예약. Android는 앱을 열 때 갱신.
+- 위젯 문구와 설정의 미리보기도 계절 이름(벚꽃·열매·단풍·눈꽃)을 쓴다. 다크 모드 위젯은 없음.
+- 네이티브 변경이 없어 `version` 1.0.0 그대로 EAS Update 대상. 업데이트를 받은 뒤 앱을 열어야 위젯이 바뀐다.
+
+---
+
 ## 검증 결과 (2026-12-18, Phase 2)
 - `npx tsc --noEmit`, `npx expo lint` — **통과** (에러 0건)
 - `npx expo export --platform all` — **통과** (iOS, Android, 웹 번들)

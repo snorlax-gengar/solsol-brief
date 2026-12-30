@@ -8,7 +8,7 @@ import {
   ViewStyle,
 } from 'react-native';
 
-const LightColors = {
+export const LightColors = {
   background: '#FAF7F2',
   surface: '#FFFFFF',
   surfaceSubtle: '#F4EFE6',

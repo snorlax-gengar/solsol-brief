@@ -18,6 +18,7 @@ import Svg, {
 import {
   Radius,
   Spacing,
+  LightColors,
   useColors,
   makeStyles,
 } from '@/constants/theme';
@@ -27,7 +28,7 @@ import { SeasonParticles } from '@/components/SeasonParticles';
 import { FruitShape, FRUIT_WORDS } from '@/components/FruitShape';
 import { SeasonDecor } from '@/components/SeasonDecor';
 import { seasonColors } from '@/constants/seasons';
-import { getSeason } from '@/utils/season';
+import { getSeason, Season } from '@/utils/season';
 import {
   FruitPosition,
   getFruitPositions,
@@ -43,6 +44,8 @@ interface TreeCanvasProps {
   onSelectEntry?: (entry: DiaryEntry) => void;
   highlightedEntryId?: string | null;
   compact?: boolean;
+  /** 지정하지 않으면 오늘의 계절. 위젯 그림을 만들 때 쓴다 */
+  season?: Season;
 }
 
 interface FruitBadgeProps {
@@ -142,15 +145,27 @@ function InteractiveFruit({
   );
 }
 
-/** enabled가 아니면 기본 색 (새싹은 계절과 상관없이 초록, 위젯 미리보기는 실제 위젯과 같게) */
-function useSeasonColors(enabled: boolean) {
-  const base = useColors();
-  const isDark = useColorScheme() === 'dark';
-  return enabled ? seasonColors(base, getSeason(), isDark) : base;
+/**
+ * enabled가 아니면 기본 색 (새싹은 계절과 상관없이 초록).
+ * 위젯 그림(forceLight)은 화면 모드와 상관없이 밝은 색을 쓴다.
+ */
+function useSeasonColors(season: Season, enabled: boolean, forceLight: boolean) {
+  const current = useColors();
+  const isDarkScheme = useColorScheme() === 'dark';
+  const base = forceLight ? LightColors : current;
+  return enabled ? seasonColors(base, season, isDarkScheme && !forceLight) : base;
 }
 
-function TreeStageArtwork({ stage, seasonal }: { stage: TreeStage; seasonal: boolean }) {
-  const Colors = useSeasonColors(seasonal && stage >= 3);
+function TreeStageArtwork({
+  stage,
+  season,
+  compact,
+}: {
+  stage: TreeStage;
+  season: Season;
+  compact: boolean;
+}) {
+  const Colors = useSeasonColors(season, stage >= 3, compact);
   switch (stage) {
     case 1:
       return (
@@ -363,11 +378,12 @@ export function TreeCanvas({
   onSelectEntry,
   highlightedEntryId,
   compact = false,
+  season: seasonProp,
 }: TreeCanvasProps) {
-  const Colors = useSeasonColors(!compact);
-  const season = getSeason();
+  const season = seasonProp ?? getSeason();
+  const Colors = useSeasonColors(season, true, compact);
   const styles = useStyles();
-  const isDark = useColorScheme() === 'dark';
+  const isDark = useColorScheme() === 'dark' && !compact;
   const totalFruits = entries.length;
   const stageInfo = useMemo(() => getTreeStageInfo(totalFruits), [totalFruits]);
 
@@ -409,8 +425,8 @@ export function TreeCanvas({
             </LinearGradient>
           </Defs>
 
-          {/* 계절 배경 (위젯 미리보기는 실제 위젯처럼 배경 없이) */}
-          {!compact && <SeasonBackground season={season} isDark={isDark} />}
+          {/* 계절 배경 */}
+          <SeasonBackground season={season} isDark={isDark} />
 
           {/* 부드러운 언덕 배경 */}
           <Path
@@ -437,34 +453,20 @@ export function TreeCanvas({
           />
 
           {/* 성장 단계별 나무 */}
-          {!compact && <SummerShade season={season} stage={stageInfo.stage} />}
-          <TreeStageArtwork stage={stageInfo.stage} seasonal={!compact} />
-          {!compact && <SeasonDecor season={season} stage={stageInfo.stage} />}
+          <SummerShade season={season} stage={stageInfo.stage} />
+          <TreeStageArtwork stage={stageInfo.stage} season={season} compact={compact} />
+          <SeasonDecor season={season} stage={stageInfo.stage} />
 
-          {/* compact 모드(위젯 미리보기)에서는 SVG 내부에 직접 열매 렌더링 */}
+          {/* compact 모드(위젯 그림·미리보기)에서는 SVG 안에 직접 그린다 */}
           {compact &&
-            fruitPositions.map((pos, idx) => {
-              const fillColor =
-                pos.variant === 'coral'
-                  ? Colors.accentCoral
-                  : Colors.accentGold;
-              return (
-                <G key={`compact-fruit-${idx}`}>
-                  <Circle
-                    cx={pos.x}
-                    cy={pos.y}
-                    r={6.5 * pos.scale}
-                    fill={fillColor}
-                  />
-                  <Circle
-                    cx={pos.x - 1.8}
-                    cy={pos.y - 1.8}
-                    r={1.6 * pos.scale}
-                    fill="rgba(255,255,255,0.55)"
-                  />
-                </G>
-              );
-            })}
+            fruitPositions.map((pos, idx) => (
+              <G
+                key={`compact-fruit-${idx}`}
+                transform={`translate(${pos.x}, ${pos.y}) scale(${(season === 'summer' ? 0.65 : 0.72) * pos.scale}) translate(-13, -13)`}
+              >
+                <FruitShape season={season} variant={pos.variant} colors={Colors} />
+              </G>
+            ))}
         </Svg>
 
         {!compact && <SeasonParticles season={season} />}
@@ -535,6 +537,7 @@ const useStyles = makeStyles((Colors, Typography) => ({
     backgroundColor: Colors.canvas,
   },
   canvasBoxCompact: {
+    overflow: 'hidden',
     maxWidth: undefined,
     borderRadius: Radius.md,
     backgroundColor: 'transparent',

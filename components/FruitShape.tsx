@@ -1,17 +1,12 @@
 import React from 'react';
 import { Circle, Ellipse, G, Path } from 'react-native-svg';
 import { Palette } from '@/constants/theme';
-import { Season } from '@/utils/season';
+import { FRUIT_WORDS, Season } from '@/utils/season';
 import { leafPath } from '@/components/seasonShapes';
 
-/** 일기 하나를 나타내는 그림 (26x26 기준). 여름은 열매, 나머지 계절은 벚꽃·단풍·눈꽃 */
+export { FRUIT_WORDS };
 
-export const FRUIT_WORDS: Record<Season, { name: string; unit: string; object: string }> = {
-  spring: { name: '벚꽃', unit: '송이', object: '벚꽃을' },
-  summer: { name: '열매', unit: '개', object: '열매를' },
-  autumn: { name: '단풍', unit: '장', object: '단풍잎을' },
-  winter: { name: '눈꽃', unit: '송이', object: '눈꽃을' },
-};
+/** 일기 하나를 나타내는 그림 (26x26 기준). 여름은 열매, 나머지 계절은 벚꽃·단풍·눈꽃 */
 
 export function FruitShape({
   season,

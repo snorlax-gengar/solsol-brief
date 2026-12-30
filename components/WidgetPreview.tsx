@@ -11,6 +11,7 @@ import {
 import { DiaryEntry, WidgetSnapshot } from '@/services/storage';
 import { getTreeStageInfo } from '@/utils/tree';
 import { TreeCanvas } from '@/components/TreeCanvas';
+import { FRUIT_WORDS, getSeason } from '@/utils/season';
 
 interface WidgetPreviewProps {
   entries: DiaryEntry[];
@@ -82,7 +83,7 @@ export function WidgetPreview({ entries, snapshot }: WidgetPreviewProps) {
                     isDone && styles.widgetFruitTextDone,
                   ]}
                 >
-                  열매 {snapshot.totalFruits}
+                  {FRUIT_WORDS[getSeason()].name} {snapshot.totalFruits}
                   {isDone ? ' ✓' : ''}
                 </Text>
               </View>

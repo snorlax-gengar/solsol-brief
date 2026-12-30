@@ -32,7 +32,7 @@ function TreeWidgetLayout(props: TreeWidgetProps) {
         >
           <Image
             source={{ uri: props.imageUri }}
-            contentDescription={`${props.stageName}, 열매 ${props.totalFruits}개`}
+            contentDescription={`${props.stageName}, ${props.fruitName ?? '열매'} ${props.totalFruits}`}
             modifiers={[fillMaxSize()]}
           />
         </Box>
@@ -58,7 +58,7 @@ function TreeWidgetLayout(props: TreeWidgetProps) {
       </Box>
       <Box contentAlignment="bottomEnd" modifiers={[fillMaxSize()]}>
         <Text style={{ fontSize: 12, fontWeight: 'bold' }} color="#C86147">
-          {`열매 ${props.totalFruits}`}
+          {`${props.fruitName ?? '열매'} ${props.totalFruits}`}
         </Text>
       </Box>
     </Box>

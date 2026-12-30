@@ -57,7 +57,7 @@ function TreeWidgetLayout(props: TreeWidgetProps) {
             foregroundStyle(props.hasWrittenToday ? '#365D42' : '#C86147'),
           ]}
         >
-          {`열매 ${props.totalFruits}${props.hasWrittenToday ? ' ✓' : ''}`}
+          {`${props.fruitName ?? '열매'} ${props.totalFruits}${props.hasWrittenToday ? ' ✓' : ''}`}
         </Text>
       </HStack>
     </VStack>
