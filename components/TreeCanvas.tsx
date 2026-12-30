@@ -22,7 +22,9 @@ import {
   makeStyles,
 } from '@/constants/theme';
 import { DiaryEntry } from '@/services/storage';
-import { SeasonBackground } from '@/components/SeasonBackground';
+import { SeasonBackground, SummerShade } from '@/components/SeasonBackground';
+import { SeasonParticles } from '@/components/SeasonParticles';
+import { FruitShape, FRUIT_WORDS } from '@/components/FruitShape';
 import { SeasonDecor } from '@/components/SeasonDecor';
 import { seasonColors } from '@/constants/seasons';
 import { getSeason } from '@/utils/season';
@@ -58,6 +60,7 @@ function InteractiveFruit({
 }: FruitBadgeProps) {
   const Colors = useColors();
   const styles = useStyles();
+  const season = getSeason();
   const [scaleAnim] = useState(() => new Animated.Value(isHighlighted ? 0.1 : 1));
   const [pulseAnim] = useState(() => new Animated.Value(0));
 
@@ -83,10 +86,8 @@ function InteractiveFruit({
     }
   }, [isHighlighted, scaleAnim, pulseAnim]);
 
-  const fillColor =
+  const haloColor =
     position.variant === 'coral' ? Colors.accentCoral : Colors.accentGold;
-  const rimColor =
-    position.variant === 'coral' ? Colors.accentCoralDark : Colors.accentGoldDark;
 
   const leftPct = `${(position.x / TREE_VIEWBOX_WIDTH) * 100}%` as const;
   const topPct = `${(position.y / TREE_VIEWBOX_HEIGHT) * 100}%` as const;
@@ -117,7 +118,7 @@ function InteractiveFruit({
           style={[
             styles.fruitHalo,
             {
-              backgroundColor: fillColor,
+              backgroundColor: haloColor,
               opacity: pulseAnim,
               transform: [{ scale: haloScale }],
             },
@@ -127,59 +128,29 @@ function InteractiveFruit({
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`${entry.date} 신앙일기 열매 보기`}
+        accessibilityLabel={`${entry.date} 신앙일기 ${FRUIT_WORDS[season].name} 보기`}
         style={({ pressed }) => [
           styles.fruitTouchTarget,
           pressed && styles.fruitPressed,
         ]}
       >
-        <Svg width={26} height={26} viewBox="0 0 26 26">
-          {/* 열매 그림자 */}
-          <Ellipse cx={13} cy={22.5} rx={6} ry={2} fill="rgba(47,54,48,0.16)" />
-          {/* 작은 꼭지와 잎 */}
-          <Path
-            d="M13 6.2 C13 4.2, 13.8 3.2, 14.8 2.5"
-            stroke={Colors.trunk}
-            strokeWidth={1.5}
-            strokeLinecap="round"
-            fill="none"
-          />
-          <Path
-            d="M13.6 5.2 C16.2 3.2, 19.2 4.2, 18.6 6.4 C17.4 7.4, 15.0 6.8, 13.6 5.2 Z"
-            fill={Colors.leafLight}
-          />
-          {/* 열매 본체 */}
-          <Circle
-            cx={13}
-            cy={14}
-            r={7.8}
-            fill={fillColor}
-            stroke={rimColor}
-            strokeWidth={0.9}
-          />
-          {/* 하이라이트 */}
-          <Ellipse
-            cx={10.4}
-            cy={11.4}
-            rx={2.3}
-            ry={1.5}
-            fill="rgba(255,255,255,0.52)"
-            transform="rotate(-25 10.4 11.4)"
-          />
+        <Svg width={season === 'summer' ? 26 : 28} height={season === 'summer' ? 26 : 28} viewBox="0 0 26 26">
+          <FruitShape season={season} variant={position.variant} colors={Colors} />
         </Svg>
       </Pressable>
     </Animated.View>
   );
 }
 
-function useSeasonColors() {
+/** enabled가 아니면 기본 색 (새싹은 계절과 상관없이 초록, 위젯 미리보기는 실제 위젯과 같게) */
+function useSeasonColors(enabled: boolean) {
   const base = useColors();
   const isDark = useColorScheme() === 'dark';
-  return seasonColors(base, getSeason(), isDark);
+  return enabled ? seasonColors(base, getSeason(), isDark) : base;
 }
 
-function TreeStageArtwork({ stage }: { stage: TreeStage }) {
-  const Colors = useSeasonColors();
+function TreeStageArtwork({ stage, seasonal }: { stage: TreeStage; seasonal: boolean }) {
+  const Colors = useSeasonColors(seasonal && stage >= 3);
   switch (stage) {
     case 1:
       return (
@@ -393,7 +364,8 @@ export function TreeCanvas({
   highlightedEntryId,
   compact = false,
 }: TreeCanvasProps) {
-  const Colors = useSeasonColors();
+  const Colors = useSeasonColors(!compact);
+  const season = getSeason();
   const styles = useStyles();
   const isDark = useColorScheme() === 'dark';
   const totalFruits = entries.length;
@@ -438,7 +410,7 @@ export function TreeCanvas({
           </Defs>
 
           {/* 계절 배경 (위젯 미리보기는 실제 위젯처럼 배경 없이) */}
-          {!compact && <SeasonBackground season={getSeason()} isDark={isDark} />}
+          {!compact && <SeasonBackground season={season} isDark={isDark} />}
 
           {/* 부드러운 언덕 배경 */}
           <Path
@@ -465,8 +437,9 @@ export function TreeCanvas({
           />
 
           {/* 성장 단계별 나무 */}
-          <TreeStageArtwork stage={stageInfo.stage} />
-          <SeasonDecor season={getSeason()} />
+          {!compact && <SummerShade season={season} stage={stageInfo.stage} />}
+          <TreeStageArtwork stage={stageInfo.stage} seasonal={!compact} />
+          {!compact && <SeasonDecor season={season} stage={stageInfo.stage} />}
 
           {/* compact 모드(위젯 미리보기)에서는 SVG 내부에 직접 열매 렌더링 */}
           {compact &&
@@ -494,6 +467,8 @@ export function TreeCanvas({
             })}
         </Svg>
 
+        {!compact && <SeasonParticles season={season} />}
+
         {/* 인터랙티브 열매 오버레이 (홈 화면용) */}
         {!compact &&
           visibleEntries.map((entry, idx) => {
@@ -514,7 +489,7 @@ export function TreeCanvas({
         {!compact && overflowCount > 0 && (
           <View style={styles.overflowBadge}>
             <Text style={styles.overflowBadgeText}>
-              총 {totalFruits}개 열매 (+{overflowCount})
+              총 {FRUIT_WORDS[season].name} {totalFruits}{FRUIT_WORDS[season].unit} (+{overflowCount})
             </Text>
           </View>
         )}
@@ -523,11 +498,11 @@ export function TreeCanvas({
       {!compact && (
         <View style={styles.metaContainer}>
           <Text style={styles.stageTitle}>
-            {stageInfo.name} · 열매 {totalFruits}개
+            {stageInfo.name} · {FRUIT_WORDS[season].name} {totalFruits}{FRUIT_WORDS[season].unit}
           </Text>
           <Text style={styles.stageDescription}>
             {totalFruits > 0
-              ? '열매를 누르면 그날의 묵상이 보여요'
+              ? `${FRUIT_WORDS[season].object} 누르면 그날의 묵상이 보여요`
               : stageInfo.description}
           </Text>
           {stageInfo.remainingForNext > 0 && (

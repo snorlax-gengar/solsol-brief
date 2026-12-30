@@ -1,6 +1,7 @@
 import React from 'react';
 import { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Season } from '@/utils/season';
+import { TreeStage } from '@/utils/tree';
 
 /** 나무 뒤에 깔리는 계절 배경(하늘·해/달·먼 풍경). 좌표는 TreeCanvas의 320x280 기준 */
 interface Scene {
@@ -13,20 +14,21 @@ interface Scene {
 
 const SCENES: Record<Season, { light: Scene; dark: Scene }> = {
   spring: {
-    light: { skyTop: '#F9D9E2', skyBottom: '#FDF4EE', far: '#D5E5C4', near: '#C0DAAE', accent: '#F4B3C2' },
+    light: { skyTop: '#BFE2F5', skyBottom: '#FCF1F2', far: '#D5E5C4', near: '#C0DAAE', accent: '#F4B3C2' },
     dark: { skyTop: '#2B2438', skyBottom: '#3A2F3C', far: '#2F3D31', near: '#354636', accent: '#8F5F72' },
   },
   summer: {
-    light: { skyTop: '#A9DBF2', skyBottom: '#E6F5F8', far: '#A6D0A0', near: '#85BD83', accent: '#FFFFFF' },
+    light: { skyTop: '#6FC3F0', skyBottom: '#D8F1FA', far: '#8FC987', near: '#6DB266', accent: '#FFFFFF' },
     dark: { skyTop: '#14263A', skyBottom: '#1F3A48', far: '#1F3A2D', near: '#264736', accent: '#41596B' },
   },
   autumn: {
-    light: { skyTop: '#F8D4A6', skyBottom: '#FDF1DC', far: '#E3B578', near: '#D49257', accent: '#C4622F' },
-    dark: { skyTop: '#33241F', skyBottom: '#4A3327', far: '#4A3824', near: '#57391F', accent: '#8A4A26' },
+    light: { skyTop: '#F8D4A6', skyBottom: '#FDF1DC', far: '#E8B368', near: '#D98C4A', accent: '#C8402C' },
+    dark: { skyTop: '#33241F', skyBottom: '#4A3327', far: '#4A3824', near: '#57391F', accent: '#8A3A26' },
   },
   winter: {
-    light: { skyTop: '#B9CDE2', skyBottom: '#EDF2F7', far: '#CBD8E6', near: '#B4C6D6', accent: '#5E7F76' },
-    dark: { skyTop: '#121A2B', skyBottom: '#243246', far: '#2C3A4C', near: '#364658', accent: '#24403A' },
+    // 포근한 느낌: 지평선 쪽에 노을빛
+    light: { skyTop: '#A9BBE0', skyBottom: '#FBE3D6', far: '#D3DCEC', near: '#EEF2F8', accent: '#4F746A' },
+    dark: { skyTop: '#121A2B', skyBottom: '#3A2F45', far: '#2C3A4C', near: '#46566C', accent: '#24403A' },
   },
 };
 
@@ -71,6 +73,22 @@ function SunOrMoon({ season, isDark, scene }: { season: Season; isDark: boolean;
   }[season];
   return (
     <G>
+      {season === 'summer' && (
+        <G>
+          {/* 강렬한 햇살 */}
+          <Circle cx={266} cy={44} r={66} fill="#FFE27A" opacity={0.28} />
+          <G stroke="#FFB300" strokeWidth={3.5} strokeLinecap="round">
+            {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg) => (
+              <Path
+                key={deg}
+                d={deg % 60 ? 'M266 14 L266 5' : 'M266 13 L266 -2'}
+                transform={`rotate(${deg} 266 44)`}
+              />
+            ))}
+          </G>
+          <Path d="M266 44 L150 250 L196 256 Z M266 44 L58 232 L84 246 Z" fill="#FFF3B0" opacity={0.2} />
+        </G>
+      )}
       <Circle cx={266} cy={44} r={sun.r * 1.9} fill={sun.color} opacity={0.25} />
       <Circle cx={266} cy={44} r={sun.r} fill={sun.color} />
     </G>
@@ -136,8 +154,6 @@ function Scenery({ season, scene, isDark }: { season: Season; scene: Scene; isDa
   }
 
   const pines: [number, number, number][] = [
-    [22, 226, 40],
-    [46, 228, 27],
     [282, 224, 30],
     [304, 220, 46],
   ];
@@ -150,6 +166,19 @@ function Scenery({ season, scene, isDark }: { season: Season; scene: Scene; isDa
         <Path d="M188 157 L214 134 L243 156 L229 153 L216 163 L203 153 Z" />
       </G>
       <Path d="M0 224 Q90 200 180 220 Q260 204 320 214 L320 260 L0 260 Z" fill={scene.near} />
+      {/* 불 켜진 오두막 */}
+      <Circle cx={38} cy={214} r={30} fill="#FFC766" opacity={isDark ? 0.22 : 0.18} />
+      <G fill="#FFFFFF" opacity={0.6}>
+        <Circle cx={52} cy={182} r={4} />
+        <Circle cx={57} cy={172} r={5.5} />
+        <Circle cx={64} cy={160} r={7} />
+      </G>
+      <Rect x={48} y={188} width={7} height={14} fill="#8E5B45" />
+      <Rect x={20} y={206} width={38} height={24} fill="#A97152" />
+      <Path d="M13 208 L39 188 L65 208 Z" fill="#7C4E3C" />
+      <Path d="M13 208 L39 188 L65 208 L57 208 L39 195 L21 208 Z" fill="#FFFFFF" />
+      <Rect x={26} y={213} width={10} height={9} rx={1} fill="#FFD36B" />
+      <Rect x={43} y={214} width={9} height={16} rx={1} fill="#6B4233" />
       {pines.map(([x, y, h]) => (
         <Path
           key={x}
@@ -159,6 +188,13 @@ function Scenery({ season, scene, isDark }: { season: Season; scene: Scene; isDa
       ))}
     </G>
   );
+}
+
+/** 여름 나무 그늘. 언덕 위, 나무 아래에 그린다 */
+export function SummerShade({ season, stage }: { season: Season; stage: TreeStage }) {
+  if (season !== 'summer') return null;
+  const rx = [40, 52, 78, 104, 128][stage - 1];
+  return <Ellipse cx={146} cy={243} rx={rx} ry={rx * 0.17 + 3} fill="#1F4A2C" opacity={0.3} />;
 }
 
 export function SeasonBackground({ season, isDark }: { season: Season; isDark: boolean }) {
