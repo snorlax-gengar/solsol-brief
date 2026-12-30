@@ -139,7 +139,8 @@
 ## 디자인 개선 (2026-12-30) — 저장·백업·알림·잠금 로직은 바꾸지 않음
 - [x] 보조 글씨 대비를 4.5:1 이상으로 (`textSecondary`, `textMuted`, `accentCoralDark`)
 - [x] 홈 하단 버튼이 성구 카드를 가리던 문제, 편집 화면 예시 성구(개역개정 표현), 기록 요약 카드 정렬
-- [x] 말씀 글꼴: 고운돋움(SIL Open Font License 1.1, `@expo-google-fonts/gowun-dodum`, 약 7MB) — 나눔명조 → 감자꽃체(너무 튄다는 피드백) → 고운돋움. Jua·Gaegu는 성경 글자 6개가 빠져 제외
+- [x] 말씀 글꼴: 고운돋움(SIL OFL 1.1)의 획을 fonttools + skia-pathops로 22/1000em 굵게 만든 `assets/fonts/SolsolDodum-Medium.ttf`(약 10MB, 라이선스 `assets/fonts/OFL.txt`). 나눔명조 → 감자꽃체 → 고운돋움 → 조금 굵게
+- [x] 열매 그림 계절 배경(`components/SeasonBackground.tsx`): 봄 꽃언덕, 여름 초록 산과 구름, 가을 단풍, 겨울 설산과 소나무. 다크 모드는 밤하늘. 위젯에는 적용 안 함
 - [x] 글자 크기 12·13·15·17·20·26 중심, 굵기는 한 단계씩 낮춤
 - [x] 홈 상단 정리(설정 위치, "함께한 지 N일"), 나무 아래 정보 3줄, 위젯 미리보기는 설정으로 이동, "Lv." 표기 제거(위젯 자체는 그대로)
 - [x] 성경: 본문 안 중복 제목 제거, 선택 표시를 왼쪽 세로줄+옅은 바탕으로, 절 번호 여백 축소

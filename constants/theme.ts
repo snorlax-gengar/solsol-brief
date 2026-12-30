@@ -113,8 +113,8 @@ export const Radius = {
   full: 999,
 } as const;
 
-/** 말씀에만 쓰는 부드러운 돋움체 (고운돋움, SIL OFL). app/_layout.tsx에서 불러온다 */
-export const VERSE_FONT = 'GowunDodum_400Regular';
+/** 말씀에만 쓰는 부드러운 돋움체 (고운돋움 획을 조금 굵게 한 것, SIL OFL). app/_layout.tsx에서 불러온다 */
+export const VERSE_FONT = 'SolsolDodum-Medium';
 
 function createTypography(Colors: Palette) {
   return {

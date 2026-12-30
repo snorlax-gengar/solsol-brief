@@ -13,7 +13,6 @@ import Svg, {
   G,
   LinearGradient,
   Path,
-  RadialGradient,
   Stop,
 } from 'react-native-svg';
 import {
@@ -23,6 +22,7 @@ import {
   makeStyles,
 } from '@/constants/theme';
 import { DiaryEntry } from '@/services/storage';
+import { SeasonBackground } from '@/components/SeasonBackground';
 import { SeasonDecor } from '@/components/SeasonDecor';
 import { seasonColors } from '@/constants/seasons';
 import { getSeason } from '@/utils/season';
@@ -395,6 +395,7 @@ export function TreeCanvas({
 }: TreeCanvasProps) {
   const Colors = useSeasonColors();
   const styles = useStyles();
+  const isDark = useColorScheme() === 'dark';
   const totalFruits = entries.length;
   const stageInfo = useMemo(() => getTreeStageInfo(totalFruits), [totalFruits]);
 
@@ -425,11 +426,6 @@ export function TreeCanvas({
           viewBox={`0 0 ${TREE_VIEWBOX_WIDTH} ${TREE_VIEWBOX_HEIGHT}`}
         >
           <Defs>
-            <RadialGradient id="sunGlow" cx="80%" cy="18%" r="42%">
-              <Stop offset="0%" stopColor={Colors.accentGold} stopOpacity={0.34} />
-              <Stop offset="65%" stopColor={Colors.accentGold} stopOpacity={0.08} />
-              <Stop offset="100%" stopColor={Colors.background} stopOpacity={0} />
-            </RadialGradient>
             <LinearGradient id="trunkGrad" x1="0%" y1="0%" x2="100%" y2="0%">
               <Stop offset="0%" stopColor={Colors.trunkDark} />
               <Stop offset="55%" stopColor={Colors.trunk} />
@@ -441,9 +437,8 @@ export function TreeCanvas({
             </LinearGradient>
           </Defs>
 
-          {/* 은은한 아침 햇살 */}
-          <Circle cx={256} cy={52} r={96} fill="url(#sunGlow)" />
-          <Circle cx={260} cy={46} r={18} fill={Colors.accentGold} opacity={0.45} />
+          {/* 계절 배경 (위젯 미리보기는 실제 위젯처럼 배경 없이) */}
+          {!compact && <SeasonBackground season={getSeason()} isDark={isDark} />}
 
           {/* 부드러운 언덕 배경 */}
           <Path
