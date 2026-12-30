@@ -80,16 +80,23 @@ export default function EditorScreen() {
   const paramPresetVerse =
     typeof params.presetVerse === 'string' ? params.presetVerse : undefined;
 
-  // 작성 중 자정이 지나도 처음 연 날짜를 유지한다.
-  const [targetDate] = useState(() => paramDate || getKSTDateString());
-
-  const found = isLoading || loadFailed
-    ? null
-    : (entries.find((e) => (paramId ? e.id === paramId : e.date === targetDate)) ?? null);
-  const draftDate = isLoading || loadFailed ? null : (found?.date ?? targetDate);
+  // 처음 연 일기를 끝까지 붙잡는다. 작성 중에 자정이 지나거나 알림을 눌러 화면 값이 바뀌어도
+  // 쓰던 글이 다른 날짜에 저장되면 안 된다.
+  const [opened] = useState(() => ({
+    id: paramId,
+    date: paramDate || getKSTDateString(),
+    presetVerse: paramPresetVerse,
+  }));
 
   // 쓰다 만 글이 있으면 먼저 읽고 폼을 연다.
   const [loaded, setLoaded] = useState<{ date: string; draft: Draft | null } | null>(null);
+
+  const found = isLoading || loadFailed
+    ? null
+    : (entries.find((e) => (opened.id ? e.id === opened.id : e.date === opened.date)) ??
+      (loaded ? entries.find((e) => e.date === loaded.date) : undefined) ??
+      null);
+  const draftDate = isLoading || loadFailed ? null : (found?.date ?? opened.date);
   // 한 번 연 폼은 삭제 등으로 목록이 바뀌어도 닫힐 때까지 유지한다.
   const ready = loaded !== null;
   useEffect(() => {
@@ -141,8 +148,8 @@ export default function EditorScreen() {
     <EditorForm
       existingEntry={found}
       draft={loaded.draft}
-      targetDate={targetDate}
-      presetVerse={paramPresetVerse}
+      targetDate={loaded.date}
+      presetVerse={opened.presetVerse}
       onClose={handleClose}
     />
   );
@@ -168,15 +175,32 @@ function EditorForm({
 
   const savedVerse = existingEntry?.verse ?? '';
   const savedContent = existingEntry?.content ?? '';
-  const initialVerse = draft?.verse ?? savedVerse;
+  // 열 때의 저장본 수정 시각. 임시 글이 어느 저장본을 보고 쓴 것인지 남긴다.
+  const [openedUpdatedAt] = useState(() => existingEntry?.updatedAt);
+  // 그 뒤에 저장본이 바뀐 임시 글(다른 기기에서 수정 등)은 바로 덮어 열지 않고 물어본다.
+  const [isStale] = useState(
+    () =>
+      draft !== null &&
+      existingEntry !== null &&
+      draft.baseUpdatedAt !== existingEntry.updatedAt,
+  );
+  const activeDraft = isStale ? null : draft;
+  const [oldDraft, setOldDraft] = useState<Draft | null>(() =>
+    isStale &&
+    draft &&
+    (draft.verse.trim() !== savedVerse.trim() || draft.content.trim() !== savedContent.trim())
+      ? draft
+      : null,
+  );
+  const initialVerse = activeDraft?.verse ?? savedVerse;
 
   const [verse, setVerse] = useState<string>(() => initialVerse || presetVerse || '');
-  const [content, setContent] = useState<string>(() => draft?.content ?? savedContent);
+  const [content, setContent] = useState<string>(() => activeDraft?.content ?? savedContent);
   // 이미 성구가 있으면 고른 말씀으로 말없이 바꾸지 않고 물어본다.
   const [offeredVerse, setOfferedVerse] = useState<string | null>(() =>
     presetVerse && initialVerse && !initialVerse.includes(presetVerse) ? presetVerse : null,
   );
-  const [showDraftNotice, setShowDraftNotice] = useState(draft !== null);
+  const [showDraftNotice, setShowDraftNotice] = useState(activeDraft !== null);
   /** 저장·삭제·닫기를 확정한 뒤에는 다시 묻거나 임시 저장하지 않는다 */
   const [isDone, setIsDone] = useState(false);
   const doneRef = useRef(false);
@@ -193,14 +217,18 @@ function EditorForm({
 
   // 앱이 꺼지거나 화면이 닫혀도 글이 남도록 잠시 멈출 때마다 임시 저장한다.
   useEffect(() => {
-    if (doneRef.current) return;
+    // 예전 글을 어떻게 할지 고르기 전에는 지우지 않는다.
+    if (doneRef.current || (oldDraft && !isDirty)) return;
     const timer = setTimeout(() => {
       if (!doneRef.current) {
-        void saveDraft(effectiveDate, isDirty ? { verse, content } : null);
+        void saveDraft(
+          effectiveDate,
+          isDirty ? { verse, content, baseUpdatedAt: openedUpdatedAt } : null,
+        );
       }
     }, 500);
     return () => clearTimeout(timer);
-  }, [verse, content, isDirty, effectiveDate]);
+  }, [verse, content, isDirty, effectiveDate, oldDraft, openedUpdatedAt]);
 
   const finish = () => {
     doneRef.current = true;
@@ -215,7 +243,10 @@ function EditorForm({
     }
     const leave = async (keep: boolean) => {
       doneRef.current = true;
-      const ok = await saveDraft(effectiveDate, keep ? { verse, content } : null);
+      const ok = await saveDraft(
+        effectiveDate,
+        keep ? { verse, content, baseUpdatedAt: openedUpdatedAt } : null,
+      );
       if (!ok && keep) {
         doneRef.current = false;
         Alert.alert('임시 저장 실패', '글을 저장하지 못했어요. 화면을 그대로 둘게요.');
@@ -236,8 +267,12 @@ function EditorForm({
   });
 
   const discardDraft = () => {
-    setVerse(savedVerse);
+    // 고른 말씀을 가지고 들어왔으면 그 말씀은 남긴다.
+    setVerse(savedVerse || presetVerse || '');
     setContent(savedContent);
+    setOfferedVerse(
+      presetVerse && savedVerse && !savedVerse.includes(presetVerse) ? presetVerse : null,
+    );
     setShowDraftNotice(false);
     void saveDraft(effectiveDate, null);
   };
@@ -418,6 +453,33 @@ function EditorForm({
                 </Pressable>
                 <Pressable onPress={discardDraft} style={styles.randomBtn}>
                   <Text style={styles.randomBtnText}>임시 글 버리기</Text>
+                </Pressable>
+              </View>
+            </View>
+          )}
+
+          {oldDraft && (
+            <View style={styles.noticeCard}>
+              <Text style={styles.noticeText}>
+                저장하지 않았던 예전 글이 있어요. 지금 보이는 것은 저장된 일기예요.
+              </Text>
+              <Text style={styles.noticeVerse} numberOfLines={3}>
+                {oldDraft.content}
+              </Text>
+              <View style={styles.noticeActions}>
+                <Pressable
+                  onPress={() => {
+                    setVerse(oldDraft.verse);
+                    setContent(oldDraft.content);
+                    setOldDraft(null);
+                    setOfferedVerse(null);
+                  }}
+                  style={styles.randomBtn}
+                >
+                  <Text style={styles.randomBtnText}>예전 글로 바꾸기</Text>
+                </Pressable>
+                <Pressable onPress={() => setOldDraft(null)} style={styles.randomBtn}>
+                  <Text style={styles.randomBtnText}>예전 글 버리기</Text>
                 </Pressable>
               </View>
             </View>

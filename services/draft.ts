@@ -4,6 +4,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 export interface Draft {
   verse: string;
   content: string;
+  /** 이 글을 쓰기 시작한 저장본의 수정 시각. 새 일기면 없다 */
+  baseUpdatedAt?: string;
 }
 
 export const DRAFT_KEY = '@solsol_editor_draft';

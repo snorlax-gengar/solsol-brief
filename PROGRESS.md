@@ -186,6 +186,18 @@
 
 ---
 
+## 배포 전 점검 수정 (2026-12-30)
+- **일기가 다른 날짜에 저장되던 버그:** 지난 일기를 쓰는 중 알림을 누르면 오늘 날짜로 저장됐다. 작성 화면이 처음 연 일기·날짜를 끝까지 유지한다.
+- **예전 임시 글:** 저장본이 그 뒤에 바뀌었으면(다른 기기 수정 등) 저장본을 보여 주고 예전 글은 바꾸기/버리기를 묻는다. 임시 글에 `baseUpdatedAt`을 남긴다.
+- "임시 글 버리기"를 눌러도 고른 말씀은 남는다.
+- iCloud 업로드 확인은 20초 간격 6번까지만 한다. 없는 주소는 홈으로 보낸다(`app/+not-found.tsx`). 마지막 단계 이름은 계절을 따른다.
+- **앱 언어 한국어:** `app.json`의 `CFBundleDevelopmentRegion`, `CFBundleLocalizations`, `locales/ko.json`. 네이티브 설정이라 새 빌드가 필요하다. 아직 출시 전이고 JS 호환에 영향이 없어 `version`은 1.0.0 유지.
+- **시험 채널:** `eas.json`에 `beta` 프로필(TestFlight용, `preview` 채널).
+- **개인정보처리방침:** Expo의 처리 위치, 보관, 삭제 요청 방법 추가. 공개 페이지(solsol-privacy)도 `Claude outputs/index.html`로 다시 올려야 한다.
+- 검증: `tsc`, `expo lint` 통과. 웹에서 알림 누르기·임시 글 시나리오 재현 확인, iCloud 확인 횟수는 모의 테스트, `expo prebuild`로 `ko` 설정 확인. **실기기 미확인.**
+
+---
+
 ## 검증 결과 (2026-12-18, Phase 2)
 - `npx tsc --noEmit`, `npx expo lint` — **통과** (에러 0건)
 - `npx expo export --platform all` — **통과** (iOS, Android, 웹 번들)

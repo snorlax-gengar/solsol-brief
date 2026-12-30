@@ -13,6 +13,9 @@
     "updates": {
       "url": "https://u.expo.dev/6146a0fb-25d5-45d0-8221-2552ced5f2aa"
     },
+    "locales": {
+      "ko": "./locales/ko.json"
+    },
     "ios": {
       "bundleIdentifier": "com.gengarileo.Solsol",
       "entitlements": {
@@ -27,7 +30,11 @@
         ]
       },
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDevelopmentRegion": "ko",
+        "CFBundleLocalizations": [
+          "ko"
+        ]
       }
     },
     "android": {

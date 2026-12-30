@@ -48,6 +48,9 @@ export const NOT_FOUND_CONFIRM_MS = 60_000;
 const NOT_FOUND_RETRY_MS = 15_000;
 /** 올리는 중이면 이만큼 뒤에 업로드가 끝났는지 다시 본다 */
 const UPLOAD_CHECK_MS = 20_000;
+/** 계속 다시 보지 않는다. 그 뒤로는 일기를 바꾸거나 앱으로 돌아올 때 확인한다 */
+export const MAX_UPLOAD_CHECKS = 6;
+let uploadChecks = 0;
 let firstNotFoundAt: number | null = null;
 
 export const isCloudSupported =
@@ -171,6 +174,7 @@ async function runSync(): Promise<SyncResult> {
     }
 
     if (!remote || hasConflicts || !isSameContent(remote, merged)) {
+      uploadChecks = 0;
       await iCloud.writeFile(
         BACKUP_FILE_NAME,
         JSON.stringify(toBackupData(merged)),
@@ -189,12 +193,16 @@ async function runSync(): Promise<SyncResult> {
           : upload.uploaded
             ? 'ok'
             : 'uploading';
+    uploadChecks = state === 'uploading' ? uploadChecks + 1 : 0;
     return {
       status: await saveStatus(state, previous),
       localChanged,
       entryCount: merged.entries.length,
       restored,
-      retryInMs: state === 'uploading' ? UPLOAD_CHECK_MS : undefined,
+      retryInMs:
+        state === 'uploading' && uploadChecks <= MAX_UPLOAD_CHECKS
+          ? UPLOAD_CHECK_MS
+          : undefined,
     };
   } catch (error) {
     console.warn('[cloud] Sync failed:', error);

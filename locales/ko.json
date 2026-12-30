@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "솔솔믿음",
+    "NSFaceIDUsageDescription": "잠긴 일기를 열 때 Face ID로 본인을 확인합니다."
+  }
+}

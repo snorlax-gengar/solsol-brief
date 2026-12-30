@@ -36,7 +36,7 @@ import {
 import { getSeason } from '@/utils/season';
 import { FRUIT_WORDS } from '@/components/FruitShape';
 import { LoadErrorCard } from '@/components/LoadErrorCard';
-import { getTreeStageInfo } from '@/utils/tree';
+import { getStageName, getTreeStageInfo } from '@/utils/tree';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 
 export default function HistoryScreen() {
@@ -165,7 +165,7 @@ export default function HistoryScreen() {
             <Trees size={16} color={Colors.primaryDark} />
           </View>
           <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
-            {stageInfo.name}
+            {getStageName(stageInfo.stage, getSeason())}
           </Text>
           <Text style={styles.statLabel}>나무 단계</Text>
         </View>

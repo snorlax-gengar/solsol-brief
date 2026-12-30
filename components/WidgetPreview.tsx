@@ -9,7 +9,7 @@ import {
   makeStyles,
 } from '@/constants/theme';
 import { DiaryEntry, WidgetSnapshot } from '@/services/storage';
-import { getTreeStageInfo } from '@/utils/tree';
+import { getStageName, getTreeStageInfo } from '@/utils/tree';
 import { TreeCanvas } from '@/components/TreeCanvas';
 import { FRUIT_WORDS, getSeason } from '@/utils/season';
 
@@ -69,7 +69,7 @@ export function WidgetPreview({ entries, snapshot }: WidgetPreviewProps) {
 
             <View style={styles.widgetBottomRow}>
               <Text style={styles.widgetStage} numberOfLines={1}>
-                {stageInfo.name}
+                {getStageName(stageInfo.stage, getSeason())}
               </Text>
               <View
                 style={[

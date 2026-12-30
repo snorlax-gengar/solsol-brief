@@ -18,9 +18,14 @@
     "production": {
       "autoIncrement": true,
       "channel": "production"
+    },
+    "beta": {
+      "extends": "production",
+      "channel": "preview"
     }
   },
   "submit": {
-    "production": {}
+    "production": {},
+    "beta": {}
   }
 }

@@ -99,3 +99,4 @@ utils/
 - 의존성을 바꿨으면 `npm ci --dry-run`으로 `package-lock.json`이 맞는지 확인한다.
 - 화면과 JS 동작은 웹 등으로 먼저 확인하고, 네이티브 기능만 TestFlight에서 확인한다.
 - 빌드를 권하기 전에 꼭 필요한 빌드인지, 함께 넣을 수정이 남았는지 확인한다.
+- **출시 후에는 `production` 업데이트가 모든 사용자에게 바로 간다.** 먼저 시험하려면 `version`마다 한 번 `npx eas-cli@latest build --platform ios --profile beta --auto-submit`로 TestFlight용 빌드(`preview` 채널)를 만들고, `--channel preview`로 올려 확인한 뒤 같은 내용을 `--channel production`으로 올린다. `beta` 빌드는 App Store 심사에 내지 않는다.

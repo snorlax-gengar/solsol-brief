@@ -32,6 +32,7 @@ import { getSeason, Season } from '@/utils/season';
 import {
   FruitPosition,
   getFruitPositions,
+  getStageName,
   getTreeStageInfo,
   MAX_VISIBLE_FRUITS,
   TREE_VIEWBOX_HEIGHT,
@@ -500,7 +501,7 @@ export function TreeCanvas({
       {!compact && (
         <View style={styles.metaContainer}>
           <Text style={styles.stageTitle}>
-            {stageInfo.name} · {FRUIT_WORDS[season].name} {totalFruits}{FRUIT_WORDS[season].unit}
+            {getStageName(stageInfo.stage, season)} · {FRUIT_WORDS[season].name} {totalFruits}{FRUIT_WORDS[season].unit}
           </Text>
           <Text style={styles.stageDescription}>
             {totalFruits > 0

@@ -1,3 +1,5 @@
+import { FRUIT_WORDS, Season } from '@/utils/season';
+
 export type TreeStage = 1 | 2 | 3 | 4 | 5;
 
 export interface TreeStageInfo {
@@ -67,6 +69,13 @@ export function getTreeStage(totalFruits: number): TreeStage {
   if (totalFruits <= 9) return 3;
   if (totalFruits <= 19) return 4;
   return 5;
+}
+
+/** 마지막 단계 이름은 계절에 달린 것(벚꽃·열매·단풍·눈꽃)을 따른다. */
+export function getStageName(stage: TreeStage, season: Season): string {
+  return stage === 5
+    ? `${FRUIT_WORDS[season].name} 가득한 큰 나무`
+    : TREE_STAGE_META[stage].name;
 }
 
 export function getTreeStageInfo(totalFruits: number): TreeStageInfo & {
