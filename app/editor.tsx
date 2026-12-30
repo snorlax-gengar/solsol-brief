@@ -558,7 +558,7 @@ const useStyles = makeStyles((Colors, Typography) => ({
     padding: Spacing.md,
     minHeight: 84,
     fontSize: 15,
-    lineHeight: 22,
+    lineHeight: 24,
     color: Colors.textPrimary,
   },
   charCount: {

@@ -197,7 +197,7 @@ const useStyles = makeStyles((Colors, Typography) => ({
   verseText: {
     fontFamily: VERSE_FONT,
     fontSize: 15,
-    lineHeight: 22,
+    lineHeight: 24,
     color: Colors.textPrimary,
   },
   contentBox: {
