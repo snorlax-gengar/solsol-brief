@@ -8,8 +8,8 @@
 
 ## 현재 상태 요약
 - **현재 단계:** Phase 2 진행 중 (안정성 수정, 리마인더, 앱 잠금, 홈 화면 위젯 구현 완료 / 실기기 확인 전)
-- **최종 업데이트:** 2026-12-18
-- **기술 스택:** Expo SDK 58 (`~58.1.4`), React Native `0.88.2`, TypeScript, Expo Router, AsyncStorage, `react-native-svg`, `lucide-react-native`, `expo-notifications`, `expo-local-authentication`, `expo-secure-store`, `expo-widgets`
+- **최종 업데이트:** 2026-12-30
+- **기술 스택:** Expo SDK 58 (`~58.1.4`), React Native `0.88.2`, TypeScript, Expo Router, AsyncStorage, `react-native-svg`, `lucide-react-native`, `expo-notifications`, `expo-local-authentication`, `expo-secure-store`, `expo-widgets`, `expo-clipboard`
 
 ---
 
@@ -37,7 +37,7 @@
 ### 4. 화면 및 상태 관리
 - [x] `context/DiaryContext.tsx` — 전역 일기·위젯 스냅샷 상태, 토스트 알림(`새 열매가 맺혔어요!`), 신규 열매 하이라이트 상태 관리
 - [x] `app/_layout.tsx` — 루트 레이아웃, `DiaryProvider`, 모달 스택(`editor`), 상단 토스트 오버레이
-- [x] `app/(tabs)/_layout.tsx` — `홈` / `기록` 하단 탭 네비게이션
+- [x] `app/(tabs)/_layout.tsx` — `홈` / `성경` / `기록` 하단 탭 네비게이션 (`성경` 탭은 2026-12-30 추가)
 - [x] `app/(tabs)/index.tsx` — 상단 `D+N` 및 오늘 작성 상태 배지, 나무 캔버스, 랜덤 성구 카드, 위젯 미리보기, 하단 고정 메인 액션 버튼
 - [x] `app/editor.tsx` — 날짜 헤더, `[오늘의 랜덤 성구 담기]`, 빈 값 유효성 안내, 신규 작성/수정/삭제(`Alert.alert` 확인 포함)
 - [x] `app/(tabs)/history.tsx` — 총 누적 열매·연속 작성 일수·현재 나무 단계 요약, 최신순 일기 리스트, 하단 `[샘플 일기 5개 채우기 / 전체 초기화]` 테스트 도구
@@ -102,6 +102,33 @@
   - 검증: tsc·lint 통과, 새 시나리오 7건(확인 중 덮어쓰지 않음, 늦게 온 목록으로 복원+새 일기 합치기, 첫 사용자 1분 뒤 백업, 충돌 버전 복구, 깨진 버전 건너뜀 등)과 기존 45건 통과. Swift 변경분은 다음 EAS 빌드에서 컴파일 확인
 - **미확인:** Swift 모듈 컴파일과 실제 iCloud 동작은 개발 빌드에서 확인 필요. 앱 식별자를 바꾸면 iCloud 컨테이너 이름도 함께 바꿀 것
 
+## 성경 읽기 (2026-12-30)
+- [x] 성경 66권 전체(개역한글) 내장 — `assets/bible/01.json`~`66.json`(권별, 약 4.5MB) + `index.json`(책 이름, 장별 절 수). 1,189장 31,101절
+  - 권 파일은 그 책을 처음 열 때만 불러온다 (`constants/bibleBooks.ts`의 `BOOK_LOADERS`, 자동 생성 파일)
+  - 표기: "성경전서 개역한글판 (대한성서공회, 1961) · 저작권 보호기간 만료" — 각 장 끝과 책 고르기 화면에 표시
+  - **개역개정 본문은 저작권이 살아 있으므로 섞지 않는다.** 본문 글자는 고치지 않는다 (아래 교정 원칙 제외)
+- [x] 데이터 출처와 검증 — [docs/bible-source.md](./docs/bible-source.md)
+- [x] `services/bible.ts` — 책 목록, 장 위치 계산, 본문 읽기, 절 범위 표기(`요한복음 3:16-18, 20`), 읽던 위치(`@solsol_bible_position`)·글자 크기(`@solsol_bible_font_size`) 저장. 저장값이 잘못되면 창세기 1장, 17pt로 시작
+- [x] `app/(tabs)/bible.tsx` — 성경 탭
+  - 좌우로 넘기면 이전/다음 장 (책 경계도 이어짐), 상단 ‹ › 버튼
+  - 제목을 누르면 책 → 장 고르기 (`components/bible/BiblePicker.tsx`, 구약/신약 나눔, 1장짜리 책은 바로 이동)
+  - 글자 크기 6단계(15~27pt), 다시 열면 읽던 장에서 시작
+  - 절을 누르면 선택(여러 절 가능) → `이 말씀으로 일기 쓰기`(홈 성구 카드와 같은 방식으로 오늘 일기 편집 화면에 성구로 넣음) / 복사(본문 + 출처) / 선택 해제
+- [x] `constants/verses.ts` 내장 성구 36개를 개역한글 본문으로 교체 — 기존 문구는 4개만 일치했고 나머지는 개역개정 표현이 섞이거나 일부만 들어 있었음. 이제 참조 범위의 개역한글 본문 전체와 정확히 같다 (테스트로 확인)
+- [x] 검증: `npx tsc --noEmit` 통과, `npx expo lint` 통과, `npx expo export --platform ios` 번들 성공(Hermes 9.7MB), 성경 데이터·위치 저장 모의 테스트 12개 통과
+- [ ] 실기기 확인: 스와이프 넘김 부드러움, 시편 119편처럼 긴 장, 글자 크기, 일기 쓰기 연결, 복사
+
+### 다음 단계 계획: 검색 + 일기 DB
+- 성경 검색을 넣을 때 SQLite(`expo-sqlite`)를 쓴다
+  - `bible.db`: 앱에 넣어 배포하는 **읽기 전용** 성경 DB (FTS로 검색). 업데이트 때 통째로 교체
+  - `diary.db`: 사용자 일기용 **별도** DB. 성경 DB와 섞지 않아야 성경 데이터 교체가 일기에 영향을 주지 않는다
+- 일기를 AsyncStorage → `diary.db`로 옮기는 방법 (한 번만 실행)
+  1. 기존 AsyncStorage 일기를 그대로 두고 DB로 복사
+  2. 개수와 내용을 비교해 같을 때만 "옮김 완료" 표시. 다르면 다음 실행 때 다시 시도
+  3. 몇 번의 버전 동안 AsyncStorage 원본을 지우지 않는다 (되돌릴 수 있게)
+  4. 위젯 스냅샷(`@solsol_widget_snapshot`), 리마인더, iCloud·파일 백업 형식은 그대로 유지
+  5. Android 자동 백업 규칙에 DB 파일 포함 여부 확인 (`plugins/withAndroidBackupRules.js`는 database 영역을 이미 포함)
+
 ## 아이폰 Expo Go 테스트 (2026-12-21)
 - 통과: 일기 작성·수정·삭제, 재실행 후 보존, 나무 5단계 성장, 앱 잠금 전체(작성 화면·일기 팝업 위 잠금, 앱 전환 화면 가림, 5회 실패 제한, 휴대폰 잠금으로 복구, 해제 시 PIN 확인), 리마인더 수신, 잠금 상태에서 알림 탭, 하단 탭·상단 안전 영역
 - 수정: 작성 화면에서 키보드가 저장 버튼을 가림 → iOS 시트 모달에서 `KeyboardAvoidingView`가 높이를 잘못 계산해 생긴 문제. `hooks/useKeyboardHeight.ts`로 키보드 높이를 직접 반영 (재확인 필요)
@@ -132,3 +159,5 @@
 - [x] 기록 화면 테스트 도구를 개발 빌드(`__DEV__`)에서만 표시 (2026-12-21)
 - [x] 일기 백업: iCloud 자동 백업 + Android 자동 백업 + 파일 내보내기·가져오기 (2026-12-21, 아래 참고)
 - [x] 하단 탭 이름 잘림: 아이폰 실기기에서는 정상 (웹에서만 발생)
+- [x] 성경 전체 보기 (개역한글, 2026-12-30)
+- [ ] 성경 검색 + 일기 SQLite DB 옮기기 (위 "다음 단계 계획" 참고)

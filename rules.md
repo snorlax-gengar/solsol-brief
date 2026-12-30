@@ -14,8 +14,9 @@
 app/
   _layout.tsx          # 루트 레이아웃 및 상태 Provider
   (tabs)/
-    _layout.tsx        # 하단 탭 네비게이션 (홈 / 기록)
+    _layout.tsx        # 하단 탭 네비게이션 (홈 / 성경 / 기록)
     index.tsx          # 홈 화면 (나무, D+N, 랜덤 성구)
+    bible.tsx          # 성경 읽기 (개역한글 66권)
     history.tsx        # 기록 모아보기 화면
   editor.tsx           # 일기 작성/수정/삭제 모달 또는 스택 화면
   settings.tsx         # 설정 (리마인더 알림, 앱 잠금)
@@ -31,13 +32,16 @@ components/
   LockOverlay.tsx      # 모달 위까지 덮는 잠금/가림막
   LockScreen.tsx       # PIN·생체인증 잠금 화면
   PinPad.tsx           # 숫자 키패드
+  bible/               # 성경 장 화면(ChapterPage), 책·장 고르기(BiblePicker)
 context/
   DiaryContext.tsx     # 일기·스냅샷 상태
   LockContext.tsx      # 잠금 상태
 hooks/                 # PIN 확인, 알림 탭 이동
 constants/
   theme.ts             # 컬러, 폰트 크기, 여백 토큰
-  verses.ts            # 내장 묵상 성구 30개 이상 배열
+  verses.ts            # 내장 묵상 성구 30개 이상 배열 (개역한글 본문 그대로)
+  bibleBooks.ts        # 권별 성경 파일 불러오기 (자동 생성)
+assets/bible/          # 개역한글 본문 01~66.json + index.json (손으로 고치지 않음)
   widgetImages.ts      # 위젯용 나무 이미지 목록
 services/
   storage.ts           # AsyncStorage CRUD + WidgetSnapshot 자동 동기화 로직
@@ -48,6 +52,7 @@ services/
   backupData.ts        # 백업 형식, 병합(날짜별 최근 수정 우선, 삭제 기록)
   cloudSync.ts         # iCloud 자동 백업과 상태
   backupFile.ts        # 파일 내보내기·가져오기
+  bible.ts             # 성경 본문 읽기, 절 표기, 읽던 위치·글자 크기
 modules/
   solsol-icloud/       # iCloud Drive 파일 읽기·쓰기 로컬 Expo 모듈 (Swift)
 plugins/
@@ -69,6 +74,12 @@ utils/
 4. **개발 편의 기능 (프로토타입 전용):**
    - 테스트 시 나무가 1단계부터 5단계까지 자라는 모습을 바로 눈으로 확인할 수 있도록, 기록 화면 상단 또는 하단에 `[샘플 일기 5개 채우기 / 전체 초기화]` 테스트 도구를 작게 포함한다.
    - 이 도구는 `__DEV__`일 때만 표시해 출시 빌드에는 나타나지 않게 한다.
+
+## 3-1. 성경 본문 원칙
+- 성경 본문은 **개역한글판만** 쓴다. 개역개정 등 저작권이 있는 번역은 앱·성구·예시 어디에도 넣지 않는다.
+- `assets/bible/*.json`은 손으로 고치지 않는다. 바꿔야 하면 [docs/bible-source.md](./docs/bible-source.md)의 방법으로 다시 만든다.
+- `constants/verses.ts`의 성구는 참조 범위의 개역한글 본문과 글자 하나까지 같아야 한다.
+- 성경을 보여 주는 화면에는 "성경전서 개역한글판 (대한성서공회, 1961)" 출처를 표시한다.
 
 ## 4. 문서 및 진행 내역 관리
 - 프로젝트 작업 진행 현황, 완료된 기능, 검증 결과 및 향후 과제는 [PROGRESS.md](./PROGRESS.md)에 지속적으로 기록·관리한다.

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
-import { BookMarked, Sprout } from 'lucide-react-native';
+import { BookMarked, BookOpen, Sprout } from 'lucide-react-native';
 import { Colors } from '@/constants/theme';
 
 export default function TabLayout() {
@@ -30,6 +30,15 @@ export default function TabLayout() {
           title: '홈',
           tabBarIcon: ({ color, size }) => (
             <Sprout size={size - 1} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="bible"
+        options={{
+          title: '성경',
+          tabBarIcon: ({ color, size }) => (
+            <BookOpen size={size - 1} color={color} />
           ),
         }}
       />
