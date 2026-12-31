@@ -17,7 +17,7 @@ export default function SettingsScreen() {
   const Colors = useColors();
   const styles = useStyles();
   const router = useRouter();
-  const { entries, snapshot } = useDiary();
+  const { entries } = useDiary();
 
   const handleBack = () => {
     if (router.canGoBack()) {
@@ -44,7 +44,7 @@ export default function SettingsScreen() {
         {isReminderSupported && <ReminderCard />}
         {isLockSupported && <AppLockCard />}
         {Platform.OS !== 'web' && <BackupCard />}
-        <WidgetPreview entries={entries} snapshot={snapshot} />
+        <WidgetPreview entries={entries} />
         <AboutCard />
         {!isReminderSupported && !isLockSupported && (
           <Text style={styles.unsupported}>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { ChevronDown, ChevronUp, Smartphone } from 'lucide-react-native';
 import {
   Radius,
@@ -8,29 +8,17 @@ import {
   useColors,
   makeStyles,
 } from '@/constants/theme';
-import { DiaryEntry, WidgetSnapshot } from '@/services/storage';
-import { getStageName, getTreeStageInfo } from '@/utils/tree';
+import { DiaryEntry } from '@/services/storage';
 import { TreeCanvas } from '@/components/TreeCanvas';
-import { FRUIT_WORDS, getSeason } from '@/utils/season';
 
 interface WidgetPreviewProps {
   entries: DiaryEntry[];
-  snapshot: WidgetSnapshot;
 }
 
-export function WidgetPreview({ entries, snapshot }: WidgetPreviewProps) {
+export function WidgetPreview({ entries }: WidgetPreviewProps) {
   const Colors = useColors();
   const styles = useStyles();
   const [expanded, setExpanded] = useState(false);
-  const stageInfo = getTreeStageInfo(snapshot.totalFruits);
-
-  // Android 위젯은 자정에 스스로 바뀌지 못해 날짜 정보를 표시하지 않는다.
-  const showsToday = Platform.OS !== 'android';
-  const isDone = showsToday && snapshot.hasWrittenToday;
-  const widgetLabel = showsToday
-    ? `D+${snapshot.daysSinceStart}`
-    : `Lv.${stageInfo.stage}`;
-
   return (
     <View style={styles.container}>
       <Pressable
@@ -58,36 +46,7 @@ export function WidgetPreview({ entries, snapshot }: WidgetPreviewProps) {
       {expanded && (
         <View style={styles.previewArea}>
           <View style={styles.widgetSquare}>
-            <View style={styles.widgetTopRow}>
-              <Text style={styles.widgetAppName}>솔솔믿음</Text>
-              <Text style={styles.widgetDay}>{widgetLabel}</Text>
-            </View>
-
-            <View style={styles.widgetTreeArea}>
-              <TreeCanvas entries={entries} compact />
-            </View>
-
-            <View style={styles.widgetBottomRow}>
-              <Text style={styles.widgetStage} numberOfLines={1}>
-                {getStageName(stageInfo.stage, getSeason())}
-              </Text>
-              <View
-                style={[
-                  styles.widgetFruitPill,
-                  isDone && styles.widgetFruitPillDone,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.widgetFruitText,
-                    isDone && styles.widgetFruitTextDone,
-                  ]}
-                >
-                  {FRUIT_WORDS[getSeason()].name} {snapshot.totalFruits}
-                  {isDone ? ' ✓' : ''}
-                </Text>
-              </View>
-            </View>
+            <TreeCanvas entries={entries} compact />
           </View>
 
           <Text style={styles.helperText}>
@@ -150,63 +109,10 @@ const useStyles = makeStyles((Colors, Typography) => ({
     width: 176,
     height: 176,
     borderRadius: 28,
+    overflow: 'hidden',
     backgroundColor: Colors.background,
     borderWidth: 1,
     borderColor: Colors.border,
-    padding: 12,
-    justifyContent: 'space-between',
-    ...Shadows.card,
-  },
-  widgetTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  widgetAppName: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: Colors.primaryDark,
-  },
-  widgetDay: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: Colors.accentCoralDark,
-  },
-  widgetTreeArea: {
-    flex: 1,
-    width: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginVertical: 2,
-  },
-  widgetBottomRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 4,
-  },
-  widgetStage: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: Colors.textPrimary,
-    flexShrink: 1,
-  },
-  widgetFruitPill: {
-    backgroundColor: Colors.accentCoralSoft,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: Radius.full,
-  },
-  widgetFruitPillDone: {
-    backgroundColor: Colors.primarySoft,
-  },
-  widgetFruitText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: Colors.accentCoralDark,
-  },
-  widgetFruitTextDone: {
-    color: Colors.primaryDark,
   },
   helperText: {
     ...Typography.caption,

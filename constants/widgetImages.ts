@@ -117,4 +117,4 @@ export const WIDGET_TREE_IMAGES: Record<Season, ImageRequireSource[]> = {
   ],
 };
 
-export const WIDGET_IMAGE_VERSION = 2;
+export const WIDGET_IMAGE_VERSION = 3;

@@ -412,7 +412,12 @@ export function TreeCanvas({
         <Svg
           width="100%"
           height="100%"
-          viewBox={`0 0 ${TREE_VIEWBOX_WIDTH} ${TREE_VIEWBOX_HEIGHT}`}
+          // compact(위젯)는 정사각 칸을 채우도록 좌우를 잘라낸다.
+          viewBox={
+            compact
+              ? `${(TREE_VIEWBOX_WIDTH - TREE_VIEWBOX_HEIGHT) / 2} 0 ${TREE_VIEWBOX_HEIGHT} ${TREE_VIEWBOX_HEIGHT}`
+              : `0 0 ${TREE_VIEWBOX_WIDTH} ${TREE_VIEWBOX_HEIGHT}`
+          }
         >
           <Defs>
             <LinearGradient id="trunkGrad" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -540,7 +545,8 @@ const useStyles = makeStyles((Colors, Typography) => ({
   canvasBoxCompact: {
     overflow: 'hidden',
     maxWidth: undefined,
-    borderRadius: Radius.md,
+    aspectRatio: 1,
+    borderRadius: 0,
     backgroundColor: 'transparent',
   },
   fruitAnchor: {
